@@ -21,8 +21,12 @@ class CompanyRegistrationView(APIView):
     def post(self, request):
         # Remove logo from data if it's empty or not a file
         data = request.data.copy()
-        if 'logo' in data and (not data['logo'] or data['logo'] == ''):
-            data.pop('logo')
+        
+        # Get logo from FILES if it exists
+        if 'logo' in request.FILES:
+            data['logo'] = request.FILES['logo']
+        elif 'logo' in data and (not data['logo'] or data['logo'] == '' or data['logo'] == 'null'):
+            data.pop('logo', None)
         
         serializer = CompanyRegistrationSerializer(data=data)
         serializer.is_valid(raise_exception=True)
