@@ -168,9 +168,9 @@ npm run dev
 
 ### Access the Application
 - **Frontend**: http://localhost:5173
-- **Backend API**: http://localhost:8000
-- **Admin Panel**: http://localhost:8000/admin
-- **API Documentation**: http://localhost:8000/api/docs/
+- **Backend API**: http://localhost:8001
+- **Admin Panel**: http://localhost:8001/admin
+- **API Documentation**: http://localhost:8001/api/docs/
 
 ---
 
