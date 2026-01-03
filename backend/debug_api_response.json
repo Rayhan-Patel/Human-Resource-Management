@@ -1,0 +1,26 @@
+[
+  {
+    "id": 9,
+    "email": "leo@gmail.com",
+    "employee_id": "OILEMA20260001",
+    "role": "HR",
+    "is_active": true,
+    "first_name": "leo",
+    "last_name": "mam",
+    "department": "HR",
+    "designation": "HR",
+    "profile_picture": null
+  },
+  {
+    "id": 8,
+    "email": "lion@gmail.com",
+    "employee_id": "ADM0003001",
+    "role": "ADMIN",
+    "is_active": true,
+    "first_name": "lion",
+    "last_name": "",
+    "department": "Management",
+    "designation": "Company Administrator",
+    "profile_picture": null
+  }
+]

@@ -1,0 +1,81 @@
+from rest_framework import generics, status, permissions
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from rest_framework_simplejwt.tokens import RefreshToken
+from django.utils.text import slugify
+from django.db import transaction
+
+from .models import Company
+from .serializers import CompanySerializer, CompanyRegistrationSerializer
+from apps.users.models import User
+from apps.users.serializers import UserSerializer
+
+
+class CompanyRegistrationView(APIView):
+    """Register a new company with first admin user"""
+    permission_classes = (permissions.AllowAny,)
+    
+    @transaction.atomic
+    def post(self, request):
+        serializer = CompanyRegistrationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        data = serializer.validated_data
+        
+        # Create company
+        company = Company.objects.create(
+            name=data['company_name'],
+            slug=slugify(data['company_name']),
+            email=data['email'],
+            phone=data.get('phone', ''),
+            ceo_name=data.get('ceo_name', ''),
+        )
+        
+        # Parse full name
+        name_parts = data['full_name'].strip().split(' ', 1)
+        first_name = name_parts[0]
+        last_name = name_parts[1] if len(name_parts) > 1 else ''
+        
+        # Generate employee ID for first user
+        employee_id = f"ADM{company.id:04d}001"
+        
+        # Create admin user (company owner)
+        user = User.objects.create_user(
+            email=data['email'],
+            employee_id=employee_id,
+            password=data['password'],
+            role=User.Role.ADMIN,
+            company=company,
+            must_change_password=False,
+        )
+        
+        # Update profile
+        profile = user.profile
+        profile.first_name = first_name
+        profile.last_name = last_name
+        profile.phone = data.get('phone', '')
+        profile.department = 'Management'
+        profile.designation = 'Company Administrator'
+        profile.save()
+        
+        # Generate tokens
+        refresh = RefreshToken.for_user(user)
+        
+        return Response({
+            'message': 'Company registered successfully',
+            'company': CompanySerializer(company).data,
+            'user': UserSerializer(user).data,
+            'tokens': {
+                'refresh': str(refresh),
+                'access': str(refresh.access_token),
+            }
+        }, status=status.HTTP_201_CREATED)
+
+
+class MyCompanyView(generics.RetrieveAPIView):
+    """Get current user's company"""
+    serializer_class = CompanySerializer
+    permission_classes = (permissions.IsAuthenticated,)
+    
+    def get_object(self):
+        return self.request.user.company

@@ -1,0 +1,175 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import toast from 'react-hot-toast';
+import './Auth.css';
+
+const Login = () => {
+    const [formData, setFormData] = useState({
+        email: '',
+        password: '',
+    });
+    const [loading, setLoading] = useState(false);
+    const [errors, setErrors] = useState({});
+
+    const { login } = useAuth();
+    const navigate = useNavigate();
+
+    const handleChange = (e) => {
+        const { name, value } = e.target;
+        setFormData(prev => ({ ...prev, [name]: value }));
+        if (errors[name]) {
+            setErrors(prev => ({ ...prev, [name]: '' }));
+        }
+    };
+
+    const validate = () => {
+        const newErrors = {};
+        if (!formData.email) newErrors.email = 'Email is required';
+        if (!formData.password) newErrors.password = 'Password is required';
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        if (!validate()) return;
+
+        setLoading(true);
+        try {
+            const user = await login(formData.email, formData.password);
+            toast.success('Welcome back!');
+
+            // Redirect based on role
+            if (user.role === 'HR') {
+                navigate('/admin');
+            } else {
+                navigate('/dashboard');
+            }
+        } catch (error) {
+            const message = error.response?.data?.detail || 'Invalid email or password';
+            toast.error(message);
+            setErrors({ general: message });
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <div className="auth-page">
+            <div className="auth-container">
+                {/* Left Panel - Branding */}
+                <div className="auth-branding">
+                    <div className="branding-content">
+                        <div className="brand-logo">
+                            <span className="logo-icon">🌊</span>
+                            <span className="logo-text">Dayflow</span>
+                        </div>
+                        <h1 className="brand-tagline">Every workday, perfectly aligned.</h1>
+                        <p className="brand-description">
+                            Streamline your HR operations with our comprehensive management system.
+                            Track attendance, manage leaves, process payroll, and more.
+                        </p>
+                        <div className="brand-features">
+                            <div className="feature">
+                                <span className="feature-icon">✓</span>
+                                <span>Employee Management</span>
+                            </div>
+                            <div className="feature">
+                                <span className="feature-icon">✓</span>
+                                <span>Attendance Tracking</span>
+                            </div>
+                            <div className="feature">
+                                <span className="feature-icon">✓</span>
+                                <span>Leave Management</span>
+                            </div>
+                            <div className="feature">
+                                <span className="feature-icon">✓</span>
+                                <span>Payroll Processing</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="branding-decoration">
+                        <div className="decoration-circle circle-1"></div>
+                        <div className="decoration-circle circle-2"></div>
+                        <div className="decoration-circle circle-3"></div>
+                    </div>
+                </div>
+
+                {/* Right Panel - Login Form */}
+                <div className="auth-form-container">
+                    <div className="auth-form-wrapper">
+                        <div className="auth-header">
+                            <h2>Welcome Back</h2>
+                            <p>Sign in to your account to continue</p>
+                        </div>
+
+                        <form onSubmit={handleSubmit} className="auth-form">
+                            {errors.general && (
+                                <div className="alert alert-error">
+                                    {errors.general}
+                                </div>
+                            )}
+
+                            <div className="form-group">
+                                <label className="form-label">Email Address</label>
+                                <input
+                                    type="email"
+                                    name="email"
+                                    className={`form-input ${errors.email ? 'error' : ''}`}
+                                    placeholder="you@company.com"
+                                    value={formData.email}
+                                    onChange={handleChange}
+                                    disabled={loading}
+                                />
+                                {errors.email && <span className="form-error">{errors.email}</span>}
+                            </div>
+
+                            <div className="form-group">
+                                <label className="form-label">Password</label>
+                                <input
+                                    type="password"
+                                    name="password"
+                                    className={`form-input ${errors.password ? 'error' : ''}`}
+                                    placeholder="Enter your password"
+                                    value={formData.password}
+                                    onChange={handleChange}
+                                    disabled={loading}
+                                />
+                                {errors.password && <span className="form-error">{errors.password}</span>}
+                            </div>
+
+                            <button
+                                type="submit"
+                                className="btn btn-primary btn-lg w-full"
+                                disabled={loading}
+                            >
+                                {loading ? (
+                                    <>
+                                        <span className="spinner" style={{ width: '1rem', height: '1rem' }}></span>
+                                        Signing in...
+                                    </>
+                                ) : (
+                                    'Sign In'
+                                )}
+                            </button>
+                        </form>
+
+                        <div className="auth-footer">
+                            <p>
+                                Contact your HR administrator for account access
+                            </p>
+                            <p style={{ marginTop: '0.5rem' }}>
+                                <Link to="/signup" className="auth-link">
+                                    Register your company →
+                                </Link>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default Login;
