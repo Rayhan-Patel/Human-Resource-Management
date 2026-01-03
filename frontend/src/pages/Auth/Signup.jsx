@@ -13,11 +13,15 @@ const Signup = () => {
         password: '',
         confirm_password: '',
     });
+    const [logo, setLogo] = useState(null);
+    const [logoPreview, setLogoPreview] = useState(null);
     const [loading, setLoading] = useState(false);
     const [errors, setErrors] = useState({});
 
     const { registerCompany } = useAuth();
     const navigate = useNavigate();
+
+    const MAX_LOGO_SIZE = 2 * 1024 * 1024; // 2MB
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -25,6 +29,31 @@ const Signup = () => {
         if (errors[name]) {
             setErrors(prev => ({ ...prev, [name]: '' }));
         }
+    };
+
+    const handleLogoChange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            // Validate file size
+            if (file.size > MAX_LOGO_SIZE) {
+                setErrors(prev => ({ ...prev, logo: `Logo must be less than 2MB. Current: ${(file.size / (1024 * 1024)).toFixed(2)}MB` }));
+                return;
+            }
+            // Validate file type
+            const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+            if (!allowedTypes.includes(file.type)) {
+                setErrors(prev => ({ ...prev, logo: 'Only JPEG, PNG, GIF, and WebP images are allowed' }));
+                return;
+            }
+            setLogo(file);
+            setLogoPreview(URL.createObjectURL(file));
+            setErrors(prev => ({ ...prev, logo: '' }));
+        }
+    };
+
+    const removeLogo = () => {
+        setLogo(null);
+        setLogoPreview(null);
     };
 
     const validate = () => {
@@ -64,7 +93,16 @@ const Signup = () => {
 
         setLoading(true);
         try {
-            await registerCompany(formData);
+            // Create FormData for file upload
+            const submitData = new FormData();
+            Object.keys(formData).forEach(key => {
+                submitData.append(key, formData[key]);
+            });
+            if (logo) {
+                submitData.append('logo', logo);
+            }
+
+            await registerCompany(submitData);
             toast.success('Company registered successfully!');
             navigate('/admin');
         } catch (error) {
@@ -145,6 +183,39 @@ const Signup = () => {
                                     disabled={loading}
                                 />
                                 {errors.company_name && <span className="form-error">{errors.company_name}</span>}
+                            </div>
+
+                            {/* Company Logo Upload */}
+                            <div className="form-group">
+                                <label className="form-label">Company Logo</label>
+                                <div className="logo-upload-container">
+                                    {logoPreview ? (
+                                        <div className="logo-preview">
+                                            <img src={logoPreview} alt="Logo Preview" className="logo-preview-img" />
+                                            <button
+                                                type="button"
+                                                className="logo-remove-btn"
+                                                onClick={removeLogo}
+                                            >
+                                                ✕
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <label className="logo-upload-box">
+                                            <input
+                                                type="file"
+                                                accept="image/jpeg,image/png,image/gif,image/webp"
+                                                onChange={handleLogoChange}
+                                                disabled={loading}
+                                                style={{ display: 'none' }}
+                                            />
+                                            <span className="upload-icon">📷</span>
+                                            <span className="upload-text">Click to upload logo</span>
+                                            <span className="upload-hint">Max 2MB • JPEG, PNG, GIF, WebP</span>
+                                        </label>
+                                    )}
+                                </div>
+                                {errors.logo && <span className="form-error">{errors.logo}</span>}
                             </div>
 
                             <div className="form-group">

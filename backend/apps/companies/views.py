@@ -29,6 +29,7 @@ class CompanyRegistrationView(APIView):
             email=data['email'],
             phone=data.get('phone', ''),
             ceo_name=data.get('ceo_name', ''),
+            logo=data.get('logo'),
         )
         
         # Parse full name
