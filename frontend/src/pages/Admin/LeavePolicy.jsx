@@ -12,7 +12,6 @@ const LeavePolicy = () => {
     const [formData, setFormData] = useState({
         paid_leave_days: 12,
         sick_leave_days: 6,
-        casual_leave_days: 6,
     });
 
     useEffect(() => {
@@ -35,13 +34,11 @@ const LeavePolicy = () => {
                 setFormData({
                     paid_leave_days: nextPolicy.paid_leave_days,
                     sick_leave_days: nextPolicy.sick_leave_days,
-                    casual_leave_days: nextPolicy.casual_leave_days,
                 });
             } else if (currentPolicy) {
                 setFormData({
                     paid_leave_days: currentPolicy.paid_leave_days,
                     sick_leave_days: currentPolicy.sick_leave_days,
-                    casual_leave_days: currentPolicy.casual_leave_days,
                 });
             }
         } catch (error) {
@@ -109,8 +106,8 @@ const LeavePolicy = () => {
                                     <span className="text-gray-900 font-bold">{currentPolicy.sick_leave_days} Days</span>
                                 </div>
                                 <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
-                                    <span className="text-gray-700 font-medium">Casual Leave</span>
-                                    <span className="text-gray-900 font-bold">{currentPolicy.casual_leave_days} Days</span>
+                                    <span className="text-gray-700 font-medium">Unpaid Leave</span>
+                                    <span className="text-gray-900 font-bold">Unlimited</span>
                                 </div>
                             </div>
                         ) : (
@@ -158,16 +155,10 @@ const LeavePolicy = () => {
                                 />
                             </div>
                             <div className="form-group">
-                                <label className="label">Casual Leave Days</label>
-                                <input
-                                    type="number"
-                                    name="casual_leave_days"
-                                    className="input input-bordered w-full"
-                                    value={formData.casual_leave_days}
-                                    onChange={handleChange}
-                                    min="0"
-                                    required
-                                />
+                                <label className="label">Unpaid Leave</label>
+                                <div className="p-3 bg-gray-100 rounded-lg text-gray-600">
+                                    Unlimited (no limit set)
+                                </div>
                             </div>
 
                             <div className="pt-4">

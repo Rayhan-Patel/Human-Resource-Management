@@ -16,6 +16,13 @@ class Company(models.Model):
     
     # Settings
     is_active = models.BooleanField(default=True)
+    working_hours = models.DecimalField(
+        max_digits=4,
+        decimal_places=2,
+        default=8.0,
+        verbose_name='Standard Working Hours per Day',
+        help_text='Standard number of working hours per day (e.g., 8.00)'
+    )
     
     # Timestamps
     created_at = models.DateTimeField(auto_now_add=True)

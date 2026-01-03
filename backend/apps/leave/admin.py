@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import LeaveRequest, LeaveBalance
+from .models import LeaveRequest, LeaveBalance, LeavePolicy
 
 
 @admin.register(LeaveRequest)
@@ -13,6 +13,13 @@ class LeaveRequestAdmin(admin.ModelAdmin):
 
 @admin.register(LeaveBalance)
 class LeaveBalanceAdmin(admin.ModelAdmin):
-    list_display = ('user', 'year', 'paid_leave', 'sick_leave', 'casual_leave')
+    list_display = ('user', 'year', 'paid_leave', 'paid_leave_used', 'sick_leave', 'sick_leave_used', 'unpaid_leave_used')
     list_filter = ('year',)
     search_fields = ('user__email', 'user__employee_id')
+
+
+@admin.register(LeavePolicy)
+class LeavePolicyAdmin(admin.ModelAdmin):
+    list_display = ('company', 'year', 'paid_leave_days', 'sick_leave_days')
+    list_filter = ('year', 'company')
+    search_fields = ('company__name',)

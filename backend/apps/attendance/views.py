@@ -56,6 +56,9 @@ class CheckOutView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
     
     def post(self, request):
+        from decimal import Decimal
+        from datetime import datetime
+        
         serializer = CheckOutSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         
@@ -69,13 +72,42 @@ class CheckOutView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
         
+        if not attendance.check_in:
+            return Response(
+                {'error': 'You need to check in first'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
         if attendance.check_out:
             return Response(
                 {'error': 'You have already checked out today'},
                 status=status.HTTP_400_BAD_REQUEST
             )
         
-        attendance.check_out = timezone.now().time()
+        # Calculate potential hours worked
+        current_time = timezone.now().time()
+        check_in_dt = datetime.combine(today, attendance.check_in)
+        check_out_dt = datetime.combine(today, current_time)
+        time_diff = check_out_dt - check_in_dt
+        hours_worked = Decimal(str(time_diff.total_seconds() / 3600))
+        
+        # Get company working hours
+        company_hours = Decimal('8.0')
+        if request.user.company and hasattr(request.user.company, 'working_hours'):
+            company_hours = request.user.company.working_hours
+        
+        # Check if checking out early
+        force_checkout = serializer.validated_data.get('force_checkout', False)
+        if hours_worked < company_hours and not force_checkout:
+            return Response({
+                'warning': True,
+                'message': f'You are checking out early. You have worked {hours_worked:.2f} hours, but standard hours are {company_hours:.2f}.',
+                'hours_worked': float(hours_worked),
+                'required_hours': float(company_hours),
+                'shortage': float(company_hours - hours_worked)
+            }, status=status.HTTP_200_OK)
+        
+        attendance.check_out = current_time
         if serializer.validated_data.get('remarks'):
             attendance.remarks += f"\n{serializer.validated_data['remarks']}"
         attendance.save()

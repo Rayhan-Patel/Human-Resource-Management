@@ -48,17 +48,22 @@ class PayrollUpdateSerializer(serializers.ModelSerializer):
 class PaymentHistorySerializer(serializers.ModelSerializer):
     """Serializer for Payment History"""
     employee_id = serializers.CharField(source='payroll.user.employee_id', read_only=True)
+    final_net_salary = serializers.SerializerMethodField()
     
     class Meta:
         model = PaymentHistory
         fields = (
             'id', 'employee_id', 'month', 'year',
             'basic_salary', 'total_allowances', 'total_deductions',
-            'gross_salary', 'net_salary',
+            'leave_deduction', 'gross_salary', 'net_salary', 'final_net_salary',
             'status', 'paid_date', 'remarks',
             'created_at'
         )
         read_only_fields = ('id', 'created_at')
+    
+    def get_final_net_salary(self, obj):
+        """Calculate final salary after leave deduction"""
+        return obj.net_salary
 
 
 class PayrollSummarySerializer(serializers.Serializer):

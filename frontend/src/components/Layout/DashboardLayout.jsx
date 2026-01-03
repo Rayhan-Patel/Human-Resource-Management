@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { attendanceAPI } from '../../services/api';
+import toast from 'react-hot-toast';
 import './DashboardLayout.css';
 
 const DashboardLayout = ({ children }) => {
@@ -8,6 +10,92 @@ const DashboardLayout = ({ children }) => {
     const location = useLocation();
     const navigate = useNavigate();
     const [sidebarOpen, setSidebarOpen] = useState(true);
+    const [attendance, setAttendance] = useState(null);
+    const [elapsedTime, setElapsedTime] = useState('00:00:00');
+    const [loading, setLoading] = useState(false);
+    const [showEarlyCheckoutWarning, setShowEarlyCheckoutWarning] = useState(false);
+    const [warningData, setWarningData] = useState(null);
+
+    useEffect(() => {
+        if (!isAdmin()) {
+            loadTodayAttendance();
+        }
+    }, []);
+
+    useEffect(() => {
+        let interval;
+        if (attendance?.check_in && !attendance?.check_out) {
+            interval = setInterval(() => {
+                const elapsed = calculateElapsedTime(attendance.check_in);
+                setElapsedTime(elapsed);
+            }, 1000);
+        }
+        return () => clearInterval(interval);
+    }, [attendance]);
+
+    const loadTodayAttendance = async () => {
+        try {
+            const response = await attendanceAPI.getToday();
+            setAttendance(response.data);
+        } catch (error) {
+            console.error('Error loading attendance:', error);
+        }
+    };
+
+    const calculateElapsedTime = (checkInTime) => {
+        if (!checkInTime) return '00:00:00';
+
+        const now = new Date();
+        const [hours, minutes, seconds] = checkInTime.split(':').map(Number);
+        const checkIn = new Date();
+        checkIn.setHours(hours, minutes, seconds || 0);
+
+        const diff = now - checkIn;
+        const hrs = Math.floor(diff / 3600000);
+        const mins = Math.floor((diff % 3600000) / 60000);
+        const secs = Math.floor((diff % 60000) / 1000);
+
+        return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    };
+
+    const handleCheckIn = async () => {
+        if (loading) return;
+        setLoading(true);
+        try {
+            await attendanceAPI.checkIn({});
+            toast.success('Checked in successfully!');
+            loadTodayAttendance();
+        } catch (error) {
+            toast.error(error.response?.data?.error || 'Failed to check in');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleCheckOut = async (force = false) => {
+        if (loading) return;
+        setLoading(true);
+        try {
+            const response = await attendanceAPI.checkOut({ force_checkout: force });
+
+            // Check if warning response
+            if (response.data.warning && !force) {
+                setWarningData(response.data);
+                setShowEarlyCheckoutWarning(true);
+                setLoading(false);
+                return;
+            }
+
+            toast.success('Checked out successfully!');
+            setShowEarlyCheckoutWarning(false);
+            setWarningData(null);
+            loadTodayAttendance();
+        } catch (error) {
+            toast.error(error.response?.data?.error || 'Failed to check out');
+        } finally {
+            setLoading(false);
+        }
+    };
 
     const handleLogout = async () => {
         await logout();
@@ -31,12 +119,22 @@ const DashboardLayout = ({ children }) => {
         { path: '/admin/payroll', label: 'Payroll', icon: '💰' },
     ];
 
+    // HR needs access to their own leave requests
+    const hrNavItems = [
+        { path: '/admin', label: 'Dashboard', icon: '📊' },
+        { path: '/admin/employees', label: 'Employees', icon: '👥' },
+        { path: '/admin/attendance', label: 'Attendance', icon: '⏰' },
+        { path: '/leave', label: 'My Leave', icon: '🏖️' },
+        { path: '/admin/leave', label: 'Leave Approvals', icon: '✅' },
+        { path: '/admin/payroll', label: 'Payroll', icon: '💰' },
+    ];
+
     // Only Admin can see Policy
     if (isAdmin && isAdmin()) {
         adminNavItems.push({ path: '/admin/policy', label: 'Leave Policy', icon: '⚖️' });
     }
 
-    const navItems = (isHR() || isAdmin()) ? adminNavItems : employeeNavItems;
+    const navItems = isAdmin() ? adminNavItems : (isHR() ? hrNavItems : employeeNavItems);
 
     const getInitials = () => {
         if (user?.employee_id) {
@@ -75,6 +173,48 @@ const DashboardLayout = ({ children }) => {
                     ))}
                 </nav>
 
+                {/* Attendance Section - Only for non-admin users */}
+                {!isAdmin() && (
+                    <div className="attendance-section">
+                        <div className="attendance-header">
+                            <span className="attendance-title">⏰ Attendance</span>
+                        </div>
+
+                        {attendance?.check_in && !attendance?.check_out && (
+                            <div className="elapsed-time">
+                                <span className="time-label">Time Elapsed</span>
+                                <span className="time-display">{elapsedTime}</span>
+                            </div>
+                        )}
+
+                        <div className="attendance-actions">
+                            {!attendance?.check_in ? (
+                                <button
+                                    className="btn btn-success btn-sm w-full"
+                                    onClick={handleCheckIn}
+                                    disabled={loading}
+                                >
+                                    {loading ? '⏳ Processing...' : '✓ Check In'}
+                                </button>
+                            ) : !attendance?.check_out ? (
+                                <button
+                                    className="btn btn-danger btn-sm w-full"
+                                    onClick={() => handleCheckOut(false)}
+                                    disabled={loading}
+                                >
+                                    {loading ? '⏳ Processing...' : '⏹ Check Out'}
+                                </button>
+                            ) : (
+                                <div className="attendance-complete">
+                                    <span className="complete-icon">✅</span>
+                                    <span className="complete-text">Completed</span>
+                                    <span className="hours-text">{attendance.hours_worked}h</span>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
+
                 <div className="sidebar-footer">
                     <div className="user-info">
                         <div className="avatar avatar-md">{getInitials()}</div>
@@ -97,6 +237,50 @@ const DashboardLayout = ({ children }) => {
                     {children}
                 </div>
             </main>
+
+            {/* Early Checkout Warning Modal */}
+            {showEarlyCheckoutWarning && warningData && (
+                <div className="modal-overlay" onClick={() => setShowEarlyCheckoutWarning(false)}>
+                    <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-header">
+                            <h3>⚠️ Early Checkout Warning</h3>
+                        </div>
+                        <div className="modal-body">
+                            <p className="warning-message">{warningData.message}</p>
+                            <div className="warning-details">
+                                <div className="detail-row">
+                                    <span className="detail-label">Hours Worked:</span>
+                                    <span className="detail-value">{warningData.hours_worked?.toFixed(2)}h</span>
+                                </div>
+                                <div className="detail-row">
+                                    <span className="detail-label">Required Hours:</span>
+                                    <span className="detail-value">{warningData.required_hours?.toFixed(2)}h</span>
+                                </div>
+                                <div className="detail-row shortage">
+                                    <span className="detail-label">Shortage:</span>
+                                    <span className="detail-value">{warningData.shortage?.toFixed(2)}h</span>
+                                </div>
+                            </div>
+                            <p className="warning-note">Do you still want to check out?</p>
+                        </div>
+                        <div className="modal-footer">
+                            <button
+                                className="btn btn-secondary"
+                                onClick={() => setShowEarlyCheckoutWarning(false)}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                className="btn btn-danger"
+                                onClick={() => handleCheckOut(true)}
+                                disabled={loading}
+                            >
+                                {loading ? 'Processing...' : 'Confirm Check Out'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

@@ -28,6 +28,12 @@ class MyLeaveRequestsView(generics.ListAPIView):
     serializer_class = LeaveRequestSerializer
     permission_classes = (permissions.IsAuthenticated,)
     
+    def get_serializer_context(self):
+        """Add request to serializer context for certificate URL generation"""
+        context = super().get_serializer_context()
+        context['request'] = self.request
+        return context
+    
     def get_queryset(self):
         queryset = LeaveRequest.objects.filter(user=self.request.user)
         
@@ -72,12 +78,21 @@ class CancelLeaveView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
         
+        # Restore leave balance before cancelling
+        year = leave_request.start_date.year
+        days = leave_request.days_count
+        try:
+            balance = LeaveBalance.objects.get(user=request.user, year=year)
+            balance.restore_leave(leave_request.leave_type, days)
+        except LeaveBalance.DoesNotExist:
+            pass
+        
         leave_request.status = LeaveRequest.Status.CANCELLED
         leave_request.save()
         
         return Response({
             'message': 'Leave request cancelled',
-            'leave_request': LeaveRequestSerializer(leave_request).data
+            'leave_request': LeaveRequestSerializer(leave_request, context={'request': request}).data
         })
 
 
@@ -89,6 +104,12 @@ class AllLeaveRequestsView(generics.ListAPIView):
     """
     serializer_class = LeaveRequestSerializer
     permission_classes = (permissions.IsAuthenticated, IsAdminOrHR)
+    
+    def get_serializer_context(self):
+        """Add request to serializer context for certificate URL generation"""
+        context = super().get_serializer_context()
+        context['request'] = self.request
+        return context
     
     def get_queryset(self):
         user = self.request.user
@@ -177,6 +198,9 @@ class ApproveLeaveView(APIView):
         leave_request.approved_at = timezone.now()
         leave_request.save()
         
+        # Note: Leave balance was already deducted when the request was created
+        # No need to deduct again on approval
+        
         # Update attendance records for the leave period
         from datetime import timedelta
         current_date = leave_request.start_date
@@ -193,7 +217,7 @@ class ApproveLeaveView(APIView):
         
         return Response({
             'message': 'Leave request approved',
-            'leave_request': LeaveRequestSerializer(leave_request).data
+            'leave_request': LeaveRequestSerializer(leave_request, context={'request': request}).data
         })
 
 
@@ -245,6 +269,15 @@ class RejectLeaveView(APIView):
         serializer = LeaveApprovalSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         
+        # Restore leave balance before rejecting (since it was deducted when created)
+        year = leave_request.start_date.year
+        days = leave_request.days_count
+        try:
+            balance = LeaveBalance.objects.get(user=leave_request.user, year=year)
+            balance.restore_leave(leave_request.leave_type, days)
+        except LeaveBalance.DoesNotExist:
+            pass
+        
         leave_request.status = LeaveRequest.Status.REJECTED
         leave_request.approved_by = request.user
         leave_request.admin_remarks = serializer.validated_data.get('admin_remarks', '')
@@ -253,7 +286,7 @@ class RejectLeaveView(APIView):
         
         return Response({
             'message': 'Leave request rejected',
-            'leave_request': LeaveRequestSerializer(leave_request).data
+            'leave_request': LeaveRequestSerializer(leave_request, context={'request': request}).data
         })
 
 
@@ -292,7 +325,6 @@ class LeavePolicyView(APIView):
             defaults={
                 'paid_leave_days': data.get('paid_leave_days', 12),
                 'sick_leave_days': data.get('sick_leave_days', 6),
-                'casual_leave_days': data.get('casual_leave_days', 6),
             }
         )
         
@@ -315,27 +347,9 @@ class MyLeaveBalanceView(generics.RetrieveAPIView):
         try:
             return LeaveBalance.objects.get(user=user, year=year)
         except LeaveBalance.DoesNotExist:
-            # Create new balance based on company policy
-            paid_leaves = 12
-            sick_leaves = 6
-            casual_leaves = 6
-            
-            if user.company:
-                try:
-                    policy = LeavePolicy.objects.get(company=user.company, year=year)
-                    paid_leaves = policy.paid_leave_days
-                    sick_leaves = policy.sick_leave_days
-                    casual_leaves = policy.casual_leave_days
-                except LeavePolicy.DoesNotExist:
-                    pass
-            
-            return LeaveBalance.objects.create(
-                user=user,
-                year=year,
-                paid_leave=paid_leaves,
-                sick_leave=sick_leaves,
-                casual_leave=casual_leaves
-            )
+            # Create new balance based on company policy with pro-rating
+            from .signals import calculate_prorated_leave
+            return calculate_prorated_leave(user, year)
 
 
 class LeaveTypesView(APIView):
@@ -348,3 +362,80 @@ class LeaveTypesView(APIView):
             for choice in LeaveRequest.LeaveType.choices
         ]
         return Response(leave_types)
+
+
+class LeaveCalendarView(APIView):
+    """
+    Get leave calendar data for a specific month.
+    Returns who is on leave for each day of the month.
+    """
+    permission_classes = (permissions.IsAuthenticated, IsAdminOrHR)
+    
+    def get(self, request):
+        from datetime import datetime, timedelta
+        from calendar import monthrange
+        from apps.employees.models import Profile
+        
+        # Get month and year from query params (default to current month)
+        year = int(request.query_params.get('year', timezone.now().year))
+        month = int(request.query_params.get('month', timezone.now().month))
+        
+        # Get first and last day of month
+        first_day = datetime(year, month, 1).date()
+        last_day_num = monthrange(year, month)[1]
+        last_day = datetime(year, month, last_day_num).date()
+        
+        # Get all approved leaves in this month for the company
+        company = request.user.company
+        leaves = LeaveRequest.objects.filter(
+            user__company=company,
+            status=LeaveRequest.Status.APPROVED,
+            start_date__lte=last_day,
+            end_date__gte=first_day
+        ).select_related('user', 'user__profile')
+        
+        # Build calendar data
+        calendar_data = {}
+        current_date = first_day
+        while current_date <= last_day:
+            date_str = current_date.strftime('%Y-%m-%d')
+            calendar_data[date_str] = []
+            
+            for leave in leaves:
+                if leave.start_date <= current_date <= leave.end_date:
+                    employee_name = leave.user.employee_id
+                    if hasattr(leave.user, 'profile'):
+                        employee_name = leave.user.profile.full_name
+                    
+                    calendar_data[date_str].append({
+                        'employee_id': leave.user.employee_id,
+                        'employee_name': employee_name,
+                        'leave_type': leave.leave_type,
+                        'leave_id': leave.id,
+                    })
+            
+            current_date += timedelta(days=1)
+        
+        # Also get today's leaves and upcoming leaves summary
+        today = timezone.now().date()
+        today_str = today.strftime('%Y-%m-%d')
+        on_leave_today = calendar_data.get(today_str, [])
+        
+        # Upcoming leaves (next 7 days)
+        upcoming = []
+        for i in range(1, 8):
+            future_date = today + timedelta(days=i)
+            future_str = future_date.strftime('%Y-%m-%d')
+            if future_str in calendar_data and calendar_data[future_str]:
+                upcoming.append({
+                    'date': future_str,
+                    'employees': calendar_data[future_str]
+                })
+        
+        return Response({
+            'year': year,
+            'month': month,
+            'calendar': calendar_data,
+            'on_leave_today': on_leave_today,
+            'upcoming': upcoming,
+        })

@@ -31,6 +31,7 @@ class CheckInSerializer(serializers.Serializer):
 class CheckOutSerializer(serializers.Serializer):
     """Serializer for check-out"""
     remarks = serializers.CharField(required=False, allow_blank=True)
+    force_checkout = serializers.BooleanField(required=False, default=False)
 
 
 class AttendanceOverviewSerializer(serializers.ModelSerializer):

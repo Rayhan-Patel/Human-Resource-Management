@@ -72,10 +72,19 @@ class CompanyRegistrationView(APIView):
         }, status=status.HTTP_201_CREATED)
 
 
-class MyCompanyView(generics.RetrieveAPIView):
-    """Get current user's company"""
+class MyCompanyView(generics.RetrieveUpdateAPIView):
+    """Get or update current user's company"""
     serializer_class = CompanySerializer
     permission_classes = (permissions.IsAuthenticated,)
     
     def get_object(self):
         return self.request.user.company
+    
+    def update(self, request, *args, **kwargs):
+        # Only admin can update company settings
+        if request.user.role != User.Role.ADMIN:
+            return Response(
+                {'error': 'Only admins can update company settings'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        return super().update(request, *args, **kwargs)

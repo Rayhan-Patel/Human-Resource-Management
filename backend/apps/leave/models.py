@@ -10,9 +10,6 @@ class LeaveRequest(models.Model):
         PAID = 'PAID', 'Paid Leave'
         SICK = 'SICK', 'Sick Leave'
         UNPAID = 'UNPAID', 'Unpaid Leave'
-        CASUAL = 'CASUAL', 'Casual Leave'
-        MATERNITY = 'MATERNITY', 'Maternity Leave'
-        PATERNITY = 'PATERNITY', 'Paternity Leave'
     
     class Status(models.TextChoices):
         PENDING = 'PENDING', 'Pending'
@@ -94,10 +91,10 @@ class LeavePolicy(models.Model):
     )
     year = models.PositiveIntegerField()
     
-    # Leave limits
-    paid_leave_days = models.PositiveIntegerField(default=12, verbose_name='Paid/Privilege Leave')
+    # Leave limits (only 3 types: Paid, Sick, Unpaid)
+    paid_leave_days = models.PositiveIntegerField(default=12, verbose_name='Paid Leave')
     sick_leave_days = models.PositiveIntegerField(default=6, verbose_name='Sick Leave')
-    casual_leave_days = models.PositiveIntegerField(default=6, verbose_name='Casual Leave')
+    # Unpaid leaves are unlimited by default, so no limit field needed
     
     class Meta:
         verbose_name = 'Leave Policy'
@@ -119,12 +116,11 @@ class LeaveBalance(models.Model):
     )
     paid_leave = models.PositiveIntegerField(default=12)
     sick_leave = models.PositiveIntegerField(default=6)
-    casual_leave = models.PositiveIntegerField(default=6)
+    unpaid_leave_used = models.PositiveIntegerField(default=0)  # Track unpaid leave usage
     
     # Used leaves
     paid_leave_used = models.PositiveIntegerField(default=0)
     sick_leave_used = models.PositiveIntegerField(default=0)
-    casual_leave_used = models.PositiveIntegerField(default=0)
     
     year = models.PositiveIntegerField()
     
@@ -138,12 +134,28 @@ class LeaveBalance(models.Model):
     
     @property
     def paid_leave_remaining(self):
-        return self.paid_leave - self.paid_leave_used
+        return max(0, self.paid_leave - self.paid_leave_used)
     
     @property
     def sick_leave_remaining(self):
-        return self.sick_leave - self.sick_leave_used
+        return max(0, self.sick_leave - self.sick_leave_used)
     
-    @property
-    def casual_leave_remaining(self):
-        return self.casual_leave - self.casual_leave_used
+    def deduct_leave(self, leave_type, days):
+        """Deduct leave balance based on leave type"""
+        if leave_type == 'PAID':
+            self.paid_leave_used += days
+        elif leave_type == 'SICK':
+            self.sick_leave_used += days
+        elif leave_type == 'UNPAID':
+            self.unpaid_leave_used += days
+        self.save()
+    
+    def restore_leave(self, leave_type, days):
+        """Restore leave balance when leave is cancelled or rejected"""
+        if leave_type == 'PAID':
+            self.paid_leave_used = max(0, self.paid_leave_used - days)
+        elif leave_type == 'SICK':
+            self.sick_leave_used = max(0, self.sick_leave_used - days)
+        elif leave_type == 'UNPAID':
+            self.unpaid_leave_used = max(0, self.unpaid_leave_used - days)
+        self.save()

@@ -9,7 +9,7 @@ User = get_user_model()
 class CompanySerializer(serializers.ModelSerializer):
     class Meta:
         model = Company
-        fields = ['id', 'name', 'slug', 'email', 'phone', 'ceo_name', 'logo', 'created_at']
+        fields = ['id', 'name', 'slug', 'email', 'phone', 'ceo_name', 'logo', 'working_hours', 'created_at']
         read_only_fields = ['id', 'slug', 'created_at']
 
 

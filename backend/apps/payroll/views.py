@@ -103,6 +103,14 @@ class GeneratePayrollView(APIView):
             ).exists()
             
             if not exists:
+                # Calculate leave deduction for this month
+                leave_deduction = payroll.calculate_leave_deduction(month, year)
+                
+                # Calculate net salary with leave deduction
+                gross_salary = payroll.gross_salary
+                total_deductions_with_leave = payroll.total_deductions + leave_deduction
+                net_salary = gross_salary - total_deductions_with_leave
+                
                 PaymentHistory.objects.create(
                     payroll=payroll,
                     month=month,
@@ -110,8 +118,9 @@ class GeneratePayrollView(APIView):
                     basic_salary=payroll.basic_salary,
                     total_allowances=payroll.total_allowances,
                     total_deductions=payroll.total_deductions,
-                    gross_salary=payroll.gross_salary,
-                    net_salary=payroll.net_salary,
+                    leave_deduction=leave_deduction,
+                    gross_salary=gross_salary,
+                    net_salary=net_salary,
                     status=PaymentHistory.Status.PENDING
                 )
                 generated += 1

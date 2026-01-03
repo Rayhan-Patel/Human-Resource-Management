@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { employeeAPI } from '../../services/api';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
+import { formatToIST } from '../../utils/dateUtils';
 
 const MyProfile = () => {
     const { user } = useAuth();

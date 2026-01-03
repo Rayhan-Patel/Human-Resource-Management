@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { leaveAPI } from '../../services/api';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
+import { formatToIST, getTomorrowIST, calculateDays } from '../../utils/dateUtils';
 
 const MyLeave = () => {
     const [loading, setLoading] = useState(true);
@@ -17,10 +18,21 @@ const MyLeave = () => {
         reason: '',
         certificate: null,
     });
+    const [totalDays, setTotalDays] = useState(0);
 
     useEffect(() => {
         loadData();
     }, []);
+
+    // Calculate total days when dates change
+    useEffect(() => {
+        if (formData.start_date && formData.end_date) {
+            const days = calculateDays(formData.start_date, formData.end_date);
+            setTotalDays(days);
+        } else {
+            setTotalDays(0);
+        }
+    }, [formData.start_date, formData.end_date]);
 
     const loadData = async () => {
         try {
@@ -138,11 +150,11 @@ const MyLeave = () => {
                         </div>
                     </div>
                     <div className="stat-card">
-                        <div className="stat-icon secondary">☕</div>
+                        <div className="stat-icon secondary">📋</div>
                         <div className="stat-content">
-                            <div className="stat-label">Casual Leave</div>
-                            <div className="stat-value">{balance.casual_leave_remaining}</div>
-                            <div className="stat-change">of {balance.casual_leave} remaining</div>
+                            <div className="stat-label">Unpaid Leave</div>
+                            <div className="stat-value">{balance.unpaid_leave_used || 0}</div>
+                            <div className="stat-change">days taken (unlimited)</div>
                         </div>
                     </div>
                 </div>
@@ -180,9 +192,12 @@ const MyLeave = () => {
                                         className="form-input"
                                         value={formData.start_date}
                                         onChange={handleChange}
-                                        min={formData.leave_type === 'SICK' ? undefined : format(new Date(), 'yyyy-MM-dd')}
+                                        min={formData.leave_type === 'SICK' ? undefined : getTomorrowIST()}
                                         required
                                     />
+                                    {formData.leave_type !== 'SICK' && (
+                                        <small className="text-muted">Cannot apply for today or past dates (except sick leave)</small>
+                                    )}
                                 </div>
                                 <div className="form-group">
                                     <label className="form-label">End Date *</label>
@@ -192,11 +207,19 @@ const MyLeave = () => {
                                         className="form-input"
                                         value={formData.end_date}
                                         onChange={handleChange}
-                                        min={formData.start_date || format(new Date(), 'yyyy-MM-dd')}
+                                        min={formData.start_date || (formData.leave_type === 'SICK' ? undefined : getTomorrowIST())}
                                         required
                                     />
                                 </div>
                             </div>
+
+                            {/* Display Total Days */}
+                            {totalDays > 0 && (
+                                <div className="total-days-info">
+                                    <span className="total-days-label">Total Leave Days:</span>
+                                    <span className="total-days-value">{totalDays} {totalDays === 1 ? 'day' : 'days'}</span>
+                                </div>
+                            )}
 
                             {/* Sick Leave Certificate Upload */}
                             {formData.leave_type === 'SICK' && (
@@ -261,13 +284,13 @@ const MyLeave = () => {
                                     {leaves.map((leave) => (
                                         <tr key={leave.id}>
                                             <td>{leave.leave_type}</td>
-                                            <td>{format(new Date(leave.start_date), 'MMM dd, yyyy')}</td>
-                                            <td>{format(new Date(leave.end_date), 'MMM dd, yyyy')}</td>
+                                            <td>{formatToIST(leave.start_date, 'MMM dd, yyyy')}</td>
+                                            <td>{formatToIST(leave.end_date, 'MMM dd, yyyy')}</td>
                                             <td>{leave.days_count}</td>
                                             <td>
-                                                {leave.certificate ? (
+                                                {leave.certificate_url || leave.certificate ? (
                                                     <a
-                                                        href={leave.certificate}
+                                                        href={leave.certificate_url || leave.certificate}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
                                                         className="text-primary hover:underline"
@@ -277,7 +300,7 @@ const MyLeave = () => {
                                                 ) : '-'}
                                             </td>
                                             <td>{getStatusBadge(leave.status)}</td>
-                                            <td>{format(new Date(leave.created_at), 'MMM dd, yyyy')}</td>
+                                            <td>{formatToIST(leave.created_at, 'MMM dd, yyyy')}</td>
                                             <td>
                                                 {leave.status === 'PENDING' && (
                                                     <button
@@ -316,6 +339,27 @@ const MyLeave = () => {
           min-height: 80px;
         }
         .mb-lg { margin-bottom: var(--spacing-lg); }
+        .total-days-info {
+          background: linear-gradient(135deg, var(--primary-600) 0%, var(--primary-700) 100%);
+          padding: 1rem 1.5rem;
+          border-radius: 8px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 1.5rem;
+          box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .total-days-label {
+          color: rgba(255,255,255,0.9);
+          font-size: 0.95rem;
+          font-weight: 500;
+        }
+        .total-days-value {
+          color: white;
+          font-size: 1.5rem;
+          font-weight: 700;
+          letter-spacing: 0.5px;
+        }
       `}</style>
         </div>
     );

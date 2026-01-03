@@ -72,6 +72,7 @@ export const authAPI = {
 export const companyAPI = {
     register: (data) => api.post('/companies/register/', data),
     getMyCompany: () => api.get('/companies/my/'),
+    updateMyCompany: (data) => api.patch('/companies/my/', data),
 };
 
 // Employee API
@@ -114,6 +115,7 @@ export const leaveAPI = {
     cancelRequest: (id) => api.post(`/leave/${id}/cancel/`),
     approveRequest: (id, data) => api.post(`/leave/${id}/approve/`, data),
     rejectRequest: (id, data) => api.post(`/leave/${id}/reject/`, data),
+    getCalendar: (params) => api.get('/leave/calendar/', { params }),
 };
 
 // Payroll API
