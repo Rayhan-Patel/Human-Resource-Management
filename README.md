@@ -149,8 +149,8 @@ python manage.py migrate
 # Create superuser
 python manage.py createsuperuser
 
-# Start development server
-python manage.py runserver
+# Start development server (on port 8001)
+python manage.py runserver 8001
 ```
 
 ### Frontend Setup
@@ -171,6 +171,28 @@ npm run dev
 - **Backend API**: http://localhost:8001
 - **Admin Panel**: http://localhost:8001/admin
 - **API Documentation**: http://localhost:8001/api/docs/
+
+### 🔧 Troubleshooting
+
+#### Backend Port Issues
+The backend is configured to run on port **8001** by default. If you encounter issues or the port is in use:
+1. Try running on port 8000:
+   ```bash
+   python manage.py runserver 8000
+   ```
+2. If using port 8000, update `frontend/vite.config.js`:
+   ```javascript
+   target: 'http://localhost:8000'
+   ```
+
+#### Database Connection Issues
+If you see `operational error` or cannot connect to the database:
+1. Check if PostgreSQL is running.
+2. Verify the port in your `.env` file. Standard port is **5432**, but some installations (like checking for multiple versions) use **5433**.
+   ```env
+   # Try changing this if connection fails
+   DB_PORT=5433  # or 5432
+   ```
 
 ---
 
@@ -207,6 +229,18 @@ npm run dev
 
 ---
 
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+---
+
 ## 📄 License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
@@ -216,11 +250,11 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## 👨‍💻 Authors
 
 - [@NilaySanganiProjects](https://github.com/NilaySanganiProjects)
-- [@Manan-2805](https://github.com/Manan-2805)
+- [@Maman-2805](https://github.com/Maman-2805)
 - [@Rayhan-Patel](https://github.com/Rayhan-Patel)
 
 ---
 
 <p align="center">
-  Made by <a href="https://github.com/NilaySanganiProjects">@NilaySanganiProjects</a>, <a href="https://github.com/Manan-2805">@Manan-2805</a> & <a href="https://github.com/Rayhan-Patel">@Rayhan-Patel</a>
+  Made with ❤️ by <a href="https://github.com/NilaySanganiProjects">@NilaySanganiProjects</a>, <a href="https://github.com/Maman-2805">@Maman-2805</a> & <a href="https://github.com/Rayhan-Patel">@Rayhan-Patel</a>
 </p>
