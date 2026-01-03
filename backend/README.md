@@ -21,10 +21,15 @@ python manage.py migrate
 # Create superuser
 python manage.py createsuperuser
 
-# Run development server
-python manage.py runserver
+# Run development server (on port 8001)
+python manage.py runserver 8001
 ```
 
 ## API Documentation
 
 Access the API documentation at `/api/docs/` when the server is running.
+
+## 🔧 Troubleshooting
+
+- **Port Conflicts**: If port 8001 is busy, try `python manage.py runserver 8000`.
+- **Database Connection**: If connection fails, check if your PostgreSQL is on port **5432** or **5433** and update `.env` accordingly.
