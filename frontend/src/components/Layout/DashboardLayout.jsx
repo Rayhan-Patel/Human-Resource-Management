@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { attendanceAPI } from '../../services/api';
+import { attendanceAPI, companyAPI } from '../../services/api';
 import toast from 'react-hot-toast';
 import './DashboardLayout.css';
 
@@ -15,10 +15,31 @@ const DashboardLayout = ({ children }) => {
     const [loading, setLoading] = useState(false);
     const [showEarlyCheckoutWarning, setShowEarlyCheckoutWarning] = useState(false);
     const [warningData, setWarningData] = useState(null);
+    const [company, setCompany] = useState(null);
 
     useEffect(() => {
         loadTodayAttendance();
+        loadCompanyInfo();
     }, []);
+
+    const loadCompanyInfo = async () => {
+        try {
+            const response = await companyAPI.getMyCompany();
+            console.log('Company data:', response.data);
+            setCompany(response.data);
+        } catch (error) {
+            console.error('Error loading company:', error);
+        }
+    };
+
+    // Construct full logo URL (backend may return relative path)
+    const getLogoUrl = () => {
+        if (!company?.logo) return null;
+        // If logo starts with http, it's already a full URL
+        if (company.logo.startsWith('http')) return company.logo;
+        // Otherwise, prepend the backend base URL
+        return `http://localhost:8001${company.logo}`;
+    };
 
     useEffect(() => {
         let interval;
@@ -165,8 +186,18 @@ const DashboardLayout = ({ children }) => {
             <aside className={`sidebar ${sidebarOpen ? 'open' : 'closed'}`}>
                 <div className="sidebar-header">
                     <div className="logo">
-                        <span className="logo-icon">🌊</span>
-                        <span className="logo-text">Dayflow</span>
+                        {getLogoUrl() ? (
+                            <img
+                                src={getLogoUrl()}
+                                alt={company?.name || 'Company Logo'}
+                                className="company-logo-img"
+                            />
+                        ) : (
+                            <>
+                                <span className="logo-icon">🌊</span>
+                                <span className="logo-text">{company?.name || 'Dayflow'}</span>
+                            </>
+                        )}
                     </div>
                     <button
                         className="sidebar-toggle"

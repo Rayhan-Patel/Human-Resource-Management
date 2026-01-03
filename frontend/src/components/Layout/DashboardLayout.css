@@ -68,6 +68,18 @@
     background-clip: text;
 }
 
+.company-logo-img {
+    max-width: 140px;
+    max-height: 40px;
+    object-fit: contain;
+    transition: all var(--transition-fast);
+}
+
+.sidebar.closed .company-logo-img {
+    max-width: 40px;
+    max-height: 40px;
+}
+
 .sidebar-toggle {
     background: rgba(255, 255, 255, 0.1);
     border: none;
