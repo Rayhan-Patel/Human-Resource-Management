@@ -88,11 +88,21 @@ def create_employee_leave_balance(sender, instance, created, **kwargs):
 def update_leave_balance_on_joining_date_change(sender, instance, **kwargs):
     """Update leave balance when employee's joining date is updated"""
     if instance.joining_date:
+        from datetime import date
+        
+        # Handle both date object and string
+        joining_date = instance.joining_date
+        if isinstance(joining_date, str):
+            try:
+                joining_date = date.fromisoformat(joining_date)
+            except (ValueError, TypeError):
+                return  # Invalid date format, skip
+        
         current_year = timezone.now().year
         user = instance.user
         
         # Only recalculate if joining date is in the current year
-        if instance.joining_date.year == current_year:
+        if joining_date.year == current_year:
             # Check if balance exists and hasn't been used yet
             try:
                 balance = LeaveBalance.objects.get(user=user, year=current_year)

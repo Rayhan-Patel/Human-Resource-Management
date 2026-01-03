@@ -83,18 +83,18 @@ class CreateEmployeeView(APIView):
         # Refresh user to ensure profile relationship is loaded
         user.refresh_from_db()
         
-        # Create payroll with default salary structure
+        # Create payroll with salary structure based on basic salary
         basic_salary = float(data.get('basic_salary', 0))
         if basic_salary > 0:
             Payroll.objects.create(
                 user=user,
-                basic_salary=basic_salary * 0.5,  # Basic is 50% of wage
-                hra=basic_salary * 0.25,  # HRA is 50% of Basic (25% of wage)
-                transport_allowance=4167,  # Standard allowance
-                medical_allowance=basic_salary * 0.0833,  # Performance bonus 8.33%
-                other_allowances=basic_salary * 0.08333,  # LTA 8.333%
-                provident_fund=basic_salary * 0.06,  # 12% of Basic (6% of wage)
-                tax_deduction=200,  # Professional tax
+                basic_salary=basic_salary,  # Actual basic salary
+                hra=basic_salary * 0.4,  # HRA = 40% of basic
+                transport_allowance=0,  # Can be set later
+                medical_allowance=0,  # Can be set later
+                other_allowances=0,  # Can be set later
+                provident_fund=basic_salary * 0.12,  # PF = 12% of basic
+                tax_deduction=200,  # Professional tax (can be adjusted)
             )
         
         return Response({

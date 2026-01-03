@@ -51,7 +51,23 @@ const EmployeeDetail = () => {
         if (activeTab === 'profile') {
             setProfileFormData(prev => ({ ...prev, [name]: value }));
         } else {
-            setPayrollFormData(prev => ({ ...prev, [name]: parseFloat(value) || 0 }));
+            const numValue = parseFloat(value) || 0;
+
+            // If basic_salary changes, auto-calculate related components
+            if (name === 'basic_salary') {
+                setPayrollFormData(prev => ({
+                    ...prev,
+                    basic_salary: numValue,
+                    hra: Math.round(numValue * 0.4),  // HRA = 40% of basic
+                    provident_fund: Math.round(numValue * 0.12),  // PF = 12% of basic
+                    // Keep transport, medical, other as is or reset
+                    transport_allowance: prev.transport_allowance || 0,
+                    medical_allowance: prev.medical_allowance || 0,
+                    other_allowances: prev.other_allowances || 0,
+                }));
+            } else {
+                setPayrollFormData(prev => ({ ...prev, [name]: numValue }));
+            }
         }
     };
 
@@ -359,22 +375,37 @@ const EmployeeDetail = () => {
                                             <h5>Calculations</h5>
                                             <div className="salary-item">
                                                 <span>Gross Salary</span>
-                                                <span>{formatCurrency(editMode ? (parseFloat(payrollFormData.basic_salary) * 2.5) : payroll.gross_salary)}</span>
+                                                <span>{formatCurrency(editMode
+                                                    ? (parseFloat(payrollFormData.basic_salary || 0) +
+                                                        parseFloat(payrollFormData.hra || payroll?.hra || 0) +
+                                                        parseFloat(payrollFormData.transport_allowance || payroll?.transport_allowance || 0) +
+                                                        parseFloat(payrollFormData.medical_allowance || payroll?.medical_allowance || 0) +
+                                                        parseFloat(payrollFormData.other_allowances || payroll?.other_allowances || 0))
+                                                    : payroll.gross_salary)}</span>
                                             </div>
                                             <div className="salary-item">
                                                 <span>Provident Fund (12%)</span>
-                                                <span className="text-error">-{formatCurrency(editMode ? (parseFloat(payrollFormData.basic_salary) * 0.12) : payroll.provident_fund)}</span>
+                                                <span className="text-error">-{formatCurrency(editMode ? (parseFloat(payrollFormData.basic_salary || 0) * 0.12) : payroll.provident_fund)}</span>
                                             </div>
-                                            {!editMode && (
-                                                <div className="salary-item">
-                                                    <span>Professional Tax</span>
-                                                    <span className="text-error">-{formatCurrency(payroll.tax_deduction)}</span>
-                                                </div>
-                                            )}
+                                            <div className="salary-item">
+                                                <span>Tax Deduction</span>
+                                                <span className="text-error">-{formatCurrency(editMode
+                                                    ? (payrollFormData.tax_deduction || payroll?.tax_deduction || 0)
+                                                    : payroll.tax_deduction)}</span>
+                                            </div>
                                             <div className="salary-item total">
                                                 <span>Net Salary (Approx)</span>
                                                 <span className="net-amount" style={{ fontSize: '1.2rem', color: 'var(--primary-600)' }}>
-                                                    {formatCurrency(editMode ? (parseFloat(payrollFormData.basic_salary) * 2.3) : payroll.net_salary)}
+                                                    {formatCurrency(editMode
+                                                        ? ((parseFloat(payrollFormData.basic_salary || 0) +
+                                                            parseFloat(payrollFormData.hra || payroll?.hra || 0) +
+                                                            parseFloat(payrollFormData.transport_allowance || payroll?.transport_allowance || 0) +
+                                                            parseFloat(payrollFormData.medical_allowance || payroll?.medical_allowance || 0) +
+                                                            parseFloat(payrollFormData.other_allowances || payroll?.other_allowances || 0)) -
+                                                            (parseFloat(payrollFormData.basic_salary || 0) * 0.12) -
+                                                            parseFloat(payrollFormData.tax_deduction || payroll?.tax_deduction || 0) -
+                                                            parseFloat(payrollFormData.other_deductions || payroll?.other_deductions || 0))
+                                                        : payroll.net_salary)}
                                                 </span>
                                             </div>
                                         </div>
