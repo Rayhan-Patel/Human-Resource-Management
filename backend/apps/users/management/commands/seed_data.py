@@ -11,7 +11,9 @@ from apps.users.models import User
 from apps.companies.models import Company
 from apps.employees.models import Profile
 from apps.leave.models import LeaveBalance, LeavePolicy
+from apps.payroll.models import Payroll
 from datetime import date
+from decimal import Decimal
 
 
 class Command(BaseCommand):
@@ -94,6 +96,15 @@ class Command(BaseCommand):
                     'department': 'ADMIN',
                     'designation': 'CEO & Admin',
                     'joining_date': date(2020, 1, 1),
+                },
+                'payroll': {
+                    'basic_salary': Decimal('100000.00'),
+                    'hra': Decimal('40000.00'),
+                    'transport_allowance': Decimal('5000.00'),
+                    'medical_allowance': Decimal('5000.00'),
+                    'other_allowances': Decimal('10000.00'),
+                    'tax_deduction': Decimal('15000.00'),
+                    'provident_fund': Decimal('12000.00'),
                 }
             },
             {
@@ -111,6 +122,15 @@ class Command(BaseCommand):
                     'department': 'HR',
                     'designation': 'HR Manager',
                     'joining_date': date(2021, 3, 15),
+                },
+                'payroll': {
+                    'basic_salary': Decimal('60000.00'),
+                    'hra': Decimal('24000.00'),
+                    'transport_allowance': Decimal('3000.00'),
+                    'medical_allowance': Decimal('3000.00'),
+                    'other_allowances': Decimal('5000.00'),
+                    'tax_deduction': Decimal('8000.00'),
+                    'provident_fund': Decimal('7200.00'),
                 }
             },
             {
@@ -128,12 +148,22 @@ class Command(BaseCommand):
                     'department': 'ENGINEERING',
                     'designation': 'Software Engineer',
                     'joining_date': date(2023, 6, 1),
+                },
+                'payroll': {
+                    'basic_salary': Decimal('50000.00'),
+                    'hra': Decimal('20000.00'),
+                    'transport_allowance': Decimal('2500.00'),
+                    'medical_allowance': Decimal('2500.00'),
+                    'other_allowances': Decimal('5000.00'),
+                    'tax_deduction': Decimal('6000.00'),
+                    'provident_fund': Decimal('6000.00'),
                 }
             },
         ]
 
         for user_data in users_data:
             profile_data = user_data.pop('profile')
+            payroll_data = user_data.pop('payroll')
             password = user_data.pop('password')
 
             # Check if user already exists
@@ -176,6 +206,13 @@ class Command(BaseCommand):
                         }
                     )
                     self.stdout.write(self.style.SUCCESS(f'  → Created leave balance'))
+
+                # Create Payroll record
+                Payroll.objects.get_or_create(
+                    user=user,
+                    defaults=payroll_data
+                )
+                self.stdout.write(self.style.SUCCESS(f'  → Created payroll with basic salary: ₹{payroll_data["basic_salary"]}'))
             else:
                 self.stdout.write(
                     self.style.WARNING(f'→ User already exists: {user.email}')

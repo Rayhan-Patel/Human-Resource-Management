@@ -25,13 +25,22 @@ const DashboardLayout = ({ children }) => {
     useEffect(() => {
         let interval;
         if (attendance?.check_in && !attendance?.check_out) {
+            // Calculate immediately on mount/update
+            const elapsed = calculateElapsedTime(attendance.check_in);
+            setElapsedTime(elapsed);
+
+            // Then update every second
             interval = setInterval(() => {
                 const elapsed = calculateElapsedTime(attendance.check_in);
                 setElapsedTime(elapsed);
             }, 1000);
+        } else {
+            setElapsedTime('00:00:00');
         }
-        return () => clearInterval(interval);
-    }, [attendance]);
+        return () => {
+            if (interval) clearInterval(interval);
+        };
+    }, [attendance?.check_in, attendance?.check_out]);
 
     const loadTodayAttendance = async () => {
         try {
@@ -47,10 +56,17 @@ const DashboardLayout = ({ children }) => {
 
         const now = new Date();
         const [hours, minutes, seconds] = checkInTime.split(':').map(Number);
-        const checkIn = new Date();
-        checkIn.setHours(hours, minutes, seconds || 0);
 
-        const diff = now - checkIn;
+        // Create check-in time for today
+        const checkIn = new Date();
+        checkIn.setHours(hours, minutes, seconds || 0, 0);
+
+        // If check-in time is in the future (shouldn't happen but handle edge case)
+        if (checkIn > now) {
+            checkIn.setDate(checkIn.getDate() - 1);
+        }
+
+        const diff = Math.max(0, now - checkIn);
         const hrs = Math.floor(diff / 3600000);
         const mins = Math.floor((diff % 3600000) / 60000);
         const secs = Math.floor((diff % 60000) / 1000);

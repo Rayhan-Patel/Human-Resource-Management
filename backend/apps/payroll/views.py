@@ -59,6 +59,15 @@ class PayrollListView(generics.ListAPIView):
     
     def get_queryset(self):
         company = self.request.user.company
+        
+        # Get all users in company and ensure they have payroll records
+        from apps.users.models import User
+        users = User.objects.filter(company=company)
+        
+        for user in users:
+            Payroll.objects.get_or_create(user=user)
+        
+        # Now get all payroll records
         queryset = Payroll.objects.filter(user__company=company).select_related('user', 'user__profile')
         
         # Filter by department

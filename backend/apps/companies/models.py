@@ -36,3 +36,31 @@ class Company(models.Model):
     def __str__(self):
         return self.name
 
+
+class Holiday(models.Model):
+    """Company Holiday Model"""
+    
+    company = models.ForeignKey(
+        Company,
+        on_delete=models.CASCADE,
+        related_name='holidays'
+    )
+    name = models.CharField(max_length=200, verbose_name='Holiday Name')
+    date = models.DateField(verbose_name='Holiday Date')
+    is_optional = models.BooleanField(
+        default=False,
+        help_text='Optional holidays that employees can choose to work'
+    )
+    description = models.TextField(blank=True)
+    
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        verbose_name = 'Holiday'
+        verbose_name_plural = 'Holidays'
+        ordering = ['date']
+        unique_together = ['company', 'date']
+    
+    def __str__(self):
+        return f"{self.name} - {self.date}"
+

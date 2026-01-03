@@ -70,15 +70,18 @@ class CreateEmployeeView(APIView):
             must_change_password=True
         )
         
-        # Update profile
-        profile = user.profile
+        # Ensure profile exists and update it
+        profile, _ = Profile.objects.get_or_create(user=user)
         profile.first_name = first_name
         profile.last_name = last_name
         profile.department = data.get('department', 'OTHER')
         profile.designation = data.get('designation', '')
         profile.joining_date = joining_date
         profile.phone = data.get('phone', '')
-        profile.save()
+        profile.save(update_fields=['first_name', 'last_name', 'department', 'designation', 'joining_date', 'phone'])
+        
+        # Refresh user to ensure profile relationship is loaded
+        user.refresh_from_db()
         
         # Create payroll with default salary structure
         basic_salary = float(data.get('basic_salary', 0))
@@ -103,6 +106,14 @@ class CreateEmployeeView(APIView):
                 'email': user.email,
                 'employee_id': user.employee_id,
                 'role': user.role,
+                'profile': {
+                    'first_name': profile.first_name,
+                    'last_name': profile.last_name,
+                    'full_name': profile.full_name,
+                    'department': profile.department,
+                    'designation': profile.designation,
+                    'joining_date': str(profile.joining_date),
+                }
             }
         }, status=status.HTTP_201_CREATED)
 

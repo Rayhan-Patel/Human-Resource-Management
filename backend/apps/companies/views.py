@@ -5,8 +5,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from django.utils.text import slugify
 from django.db import transaction
 
-from .models import Company
-from .serializers import CompanySerializer, CompanyRegistrationSerializer
+from .models import Company, Holiday
+from .serializers import CompanySerializer, CompanyRegistrationSerializer, HolidaySerializer
 from apps.users.models import User
 from apps.users.serializers import UserSerializer
 
@@ -88,3 +88,20 @@ class MyCompanyView(generics.RetrieveUpdateAPIView):
                 status=status.HTTP_403_FORBIDDEN
             )
         return super().update(request, *args, **kwargs)
+
+
+class HolidayListView(generics.ListAPIView):
+    """Get company holidays"""
+    serializer_class = HolidaySerializer
+    permission_classes = (permissions.IsAuthenticated,)
+    
+    def get_queryset(self):
+        company = self.request.user.company
+        year = self.request.query_params.get('year')
+        
+        queryset = Holiday.objects.filter(company=company)
+        
+        if year:
+            queryset = queryset.filter(date__year=year)
+        
+        return queryset.order_by('date')

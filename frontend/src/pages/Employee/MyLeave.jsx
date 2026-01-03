@@ -81,9 +81,31 @@ const MyLeave = () => {
             setFormData({ leave_type: '', start_date: '', end_date: '', reason: '', certificate: null });
             loadData();
         } catch (error) {
-            const message = error.response?.data?.detail ||
-                (error.response?.data?.certificate ? error.response.data.certificate[0] : 'Failed to submit leave request');
-            toast.error(message);
+            // Handle validation errors from backend
+            if (error.response?.data) {
+                const errorData = error.response.data;
+
+                // Check for field-specific errors
+                if (errorData.leave_type) {
+                    toast.error(Array.isArray(errorData.leave_type) ? errorData.leave_type[0] : errorData.leave_type);
+                } else if (errorData.start_date) {
+                    toast.error(Array.isArray(errorData.start_date) ? errorData.start_date[0] : errorData.start_date);
+                } else if (errorData.end_date) {
+                    toast.error(Array.isArray(errorData.end_date) ? errorData.end_date[0] : errorData.end_date);
+                } else if (errorData.certificate) {
+                    toast.error(Array.isArray(errorData.certificate) ? errorData.certificate[0] : errorData.certificate);
+                } else if (errorData.detail) {
+                    toast.error(errorData.detail);
+                } else if (errorData.non_field_errors) {
+                    toast.error(Array.isArray(errorData.non_field_errors) ? errorData.non_field_errors[0] : errorData.non_field_errors);
+                } else {
+                    // Show first error found
+                    const firstError = Object.values(errorData)[0];
+                    toast.error(Array.isArray(firstError) ? firstError[0] : firstError);
+                }
+            } else {
+                toast.error('Failed to submit leave request');
+            }
         } finally {
             setSubmitting(false);
         }

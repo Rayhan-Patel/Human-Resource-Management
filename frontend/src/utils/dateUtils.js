@@ -80,3 +80,25 @@ export const getTomorrowIST = () => {
     const tomorrow = addDays(istDate, 1);
     return format(tomorrow, 'yyyy-MM-dd');
 };
+
+/**
+ * Format time string to IST
+ * @param {string} timeString - Time string in HH:MM:SS format
+ * @returns {string} Formatted time in IST (e.g., "09:30 AM")
+ */
+export const formatTimeToIST = (timeString) => {
+    if (!timeString) return '-';
+
+    // If it's a full datetime string with UTC indicator
+    if (timeString.includes('T') || (timeString.includes('Z'))) {
+        const dt = convertToIST(timeString);
+        return format(dt, 'hh:mm a');
+    }
+
+    // If it's just a time string (HH:MM:SS or HH:MM), it's already in IST
+    // Just parse and format it without conversion
+    const [hours, minutes] = timeString.split(':');
+    const timeDate = new Date();
+    timeDate.setHours(parseInt(hours), parseInt(minutes), 0, 0);
+    return format(timeDate, 'hh:mm a');
+};

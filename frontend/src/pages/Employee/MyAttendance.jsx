@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { attendanceAPI } from '../../services/api';
 import { format, startOfMonth, endOfMonth } from 'date-fns';
-import { formatToIST } from '../../utils/dateUtils';
+import { formatToIST, formatTimeToIST } from '../../utils/dateUtils';
 
 const MyAttendance = () => {
     const [loading, setLoading] = useState(true);
@@ -147,8 +147,8 @@ const MyAttendance = () => {
                                         <tr key={record.id}>
                                             <td>{formatToIST(record.date, 'MMM dd, yyyy')}</td>
                                             <td>{formatToIST(record.date, 'EEEE')}</td>
-                                            <td>{record.check_in || '-'}</td>
-                                            <td>{record.check_out || '-'}</td>
+                                            <td>{formatTimeToIST(record.check_in)}</td>
+                                            <td>{formatTimeToIST(record.check_out)}</td>
                                             <td>{record.hours_worked}h</td>
                                             <td>{getStatusBadge(record.status)}</td>
                                         </tr>

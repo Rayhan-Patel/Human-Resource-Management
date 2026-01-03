@@ -4,6 +4,7 @@ from rest_framework.views import APIView
 from django.utils import timezone
 from django.db.models import Sum, Count, Q
 from datetime import datetime, timedelta
+import pytz
 
 from .models import Attendance
 from .serializers import (
@@ -16,6 +17,18 @@ from .serializers import (
 from apps.users.permissions import IsHR, IsAdminOrHR
 
 
+def get_ist_time():
+    """Get current time in IST timezone"""
+    ist = pytz.timezone('Asia/Kolkata')
+    return timezone.now().astimezone(ist).time()
+
+
+def get_ist_date():
+    """Get current date in IST timezone"""
+    ist = pytz.timezone('Asia/Kolkata')
+    return timezone.now().astimezone(ist).date()
+
+
 class CheckInView(APIView):
     """Employee Check-in"""
     permission_classes = (permissions.IsAuthenticated,)
@@ -24,14 +37,14 @@ class CheckInView(APIView):
         serializer = CheckInSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         
-        today = timezone.now().date()
+        today = get_ist_date()
         
         # Check if already checked in today
         attendance, created = Attendance.objects.get_or_create(
             user=request.user,
             date=today,
             defaults={
-                'check_in': timezone.now().time(),
+                'check_in': get_ist_time(),
                 'remarks': serializer.validated_data.get('remarks', '')
             }
         )
@@ -42,7 +55,7 @@ class CheckInView(APIView):
                     {'error': 'You have already checked in today'},
                     status=status.HTTP_400_BAD_REQUEST
                 )
-            attendance.check_in = timezone.now().time()
+            attendance.check_in = get_ist_time()
             attendance.save()
         
         return Response({
@@ -62,7 +75,7 @@ class CheckOutView(APIView):
         serializer = CheckOutSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         
-        today = timezone.now().date()
+        today = get_ist_date()
         
         try:
             attendance = Attendance.objects.get(user=request.user, date=today)
@@ -85,7 +98,7 @@ class CheckOutView(APIView):
             )
         
         # Calculate potential hours worked
-        current_time = timezone.now().time()
+        current_time = get_ist_time()
         check_in_dt = datetime.combine(today, attendance.check_in)
         check_out_dt = datetime.combine(today, current_time)
         time_diff = check_out_dt - check_in_dt
@@ -124,7 +137,7 @@ class TodayAttendanceView(generics.RetrieveAPIView):
     permission_classes = (permissions.IsAuthenticated,)
     
     def get_object(self):
-        today = timezone.now().date()
+        today = get_ist_date()
         attendance, _ = Attendance.objects.get_or_create(
             user=self.request.user,
             date=today,

@@ -99,7 +99,32 @@ class LeaveRequestCreateSerializer(serializers.ModelSerializer):
         # Only check past dates for non-sick leave
         if leave_type != 'SICK' and start_date < timezone.now().date():
             raise serializers.ValidationError({
-                'start_date': 'Cannot apply for leave in the past'
+                'start_date': 'Cannot apply for leave in the past (except sick leave)'
+            })
+        
+        # Check if any date in the range falls on a company holiday
+        from apps.companies.models import Holiday
+        from datetime import timedelta
+        
+        company = user.company
+        current_date = start_date
+        holiday_dates = []
+        
+        while current_date <= end_date:
+            holiday = Holiday.objects.filter(
+                company=company,
+                date=current_date,
+                is_optional=False
+            ).first()
+            
+            if holiday:
+                holiday_dates.append(f"{holiday.name} ({current_date.strftime('%B %d, %Y')})")
+            
+            current_date += timedelta(days=1)
+        
+        if holiday_dates:
+            raise serializers.ValidationError({
+                'start_date': f"Cannot apply for leave on company holidays: {', '.join(holiday_dates)}"
             })
         
         # Check for overlapping leave requests (not cancelled or rejected)

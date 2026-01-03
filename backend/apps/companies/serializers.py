@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
 from django.utils.text import slugify
-from .models import Company
+from .models import Company, Holiday
 
 User = get_user_model()
 
@@ -11,6 +11,13 @@ class CompanySerializer(serializers.ModelSerializer):
         model = Company
         fields = ['id', 'name', 'slug', 'email', 'phone', 'ceo_name', 'logo', 'working_hours', 'created_at']
         read_only_fields = ['id', 'slug', 'created_at']
+
+
+class HolidaySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Holiday
+        fields = ['id', 'name', 'date', 'is_optional', 'description', 'created_at']
+        read_only_fields = ['id', 'created_at']
 
 
 class CompanyRegistrationSerializer(serializers.Serializer):
