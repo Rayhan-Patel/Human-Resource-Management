@@ -1,0 +1,30 @@
+---Users---
+Email: leo@gmail.com | Role: HR | Co: loo | HasProfile: True
+  Profile Dept: HR
+Email: lion@gmail.com | Role: ADMIN | Co: loo | HasProfile: True
+  Profile Dept: Management
+Email: nilayforbusiness123@gmail.com | Role: HR | Co: Odoo | HasProfile: True
+  Profile Dept: HR
+Email: milan@odoo.com | Role: ADMIN | Co: Odoo | HasProfile: True
+  Profile Dept: Management
+Email: hr@flow.com | Role: HR | Co: FlowTest Corp | HasProfile: True
+  Profile Dept: HR
+Email: admin@flow.com | Role: ADMIN | Co: FlowTest Corp | HasProfile: True
+  Profile Dept: Management
+Email: john@dayflow.com | Role: EMPLOYEE | Co: None | HasProfile: True
+  Profile Dept: ENGINEERING
+Email: nilayforbusiness@gmail.com | Role: EMPLOYEE | Co: None | HasProfile: True
+  Profile Dept: ENGINEERING
+Email: admin@dayflow.com | Role: HR | Co: None | HasProfile: True
+  Profile Dept: OTHER
+
+---Profiles---
+User: admin@flow.com | Dept: Management | Company: FlowTest Corp
+User: hr@flow.com | Dept: HR | Company: FlowTest Corp
+User: admin@dayflow.com | Dept: OTHER | Company: None
+User: john@dayflow.com | Dept: ENGINEERING | Company: None
+User: leo@gmail.com | Dept: HR | Company: loo
+User: lion@gmail.com | Dept: Management | Company: loo
+User: milan@odoo.com | Dept: Management | Company: Odoo
+User: nilayforbusiness@gmail.com | Dept: ENGINEERING | Company: None
+User: nilayforbusiness123@gmail.com | Dept: HR | Company: Odoo
