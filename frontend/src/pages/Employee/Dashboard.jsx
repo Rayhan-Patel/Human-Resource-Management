@@ -1,19 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { attendanceAPI, leaveAPI, employeeAPI } from '../../services/api';
-import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import { formatToIST } from '../../utils/dateUtils';
 
 const EmployeeDashboard = () => {
     const { user } = useAuth();
     const [loading, setLoading] = useState(true);
-    const [todayAttendance, setTodayAttendance] = useState(null);
     const [attendanceSummary, setAttendanceSummary] = useState(null);
     const [leaveBalance, setLeaveBalance] = useState(null);
     const [profile, setProfile] = useState(null);
-    const [checkingIn, setCheckingIn] = useState(false);
-    const [checkingOut, setCheckingOut] = useState(false);
 
     useEffect(() => {
         loadDashboardData();
@@ -21,14 +17,12 @@ const EmployeeDashboard = () => {
 
     const loadDashboardData = async () => {
         try {
-            const [attendanceRes, summaryRes, leaveRes, profileRes] = await Promise.all([
-                attendanceAPI.getToday(),
+            const [summaryRes, leaveRes, profileRes] = await Promise.all([
                 attendanceAPI.getSummary(),
                 leaveAPI.getMyBalance(),
                 employeeAPI.getMyProfile(),
             ]);
 
-            setTodayAttendance(attendanceRes.data);
             setAttendanceSummary(summaryRes.data);
             setLeaveBalance(leaveRes.data);
             setProfile(profileRes.data);
@@ -36,32 +30,6 @@ const EmployeeDashboard = () => {
             console.error('Error loading dashboard:', error);
         } finally {
             setLoading(false);
-        }
-    };
-
-    const handleCheckIn = async () => {
-        setCheckingIn(true);
-        try {
-            const response = await attendanceAPI.checkIn({});
-            setTodayAttendance(response.data.attendance);
-            toast.success('Checked in successfully!');
-        } catch (error) {
-            toast.error(error.response?.data?.error || 'Check-in failed');
-        } finally {
-            setCheckingIn(false);
-        }
-    };
-
-    const handleCheckOut = async () => {
-        setCheckingOut(true);
-        try {
-            const response = await attendanceAPI.checkOut({});
-            setTodayAttendance(response.data.attendance);
-            toast.success('Checked out successfully!');
-        } catch (error) {
-            toast.error(error.response?.data?.error || 'Check-out failed');
-        } finally {
-            setCheckingOut(false);
         }
     };
 
@@ -90,47 +58,6 @@ const EmployeeDashboard = () => {
                 <p className="page-subtitle">
                     {format(new Date(), 'EEEE, MMMM do, yyyy')}
                 </p>
-            </div>
-
-            {/* Quick Actions - Check In/Out */}
-            <div className="content-card mb-lg">
-                <div className="content-card-body">
-                    <div className="flex items-center justify-between" style={{ flexWrap: 'wrap', gap: '1rem' }}>
-                        <div>
-                            <h3 style={{ marginBottom: '0.25rem' }}>Today's Attendance</h3>
-                            <p className="text-muted" style={{ marginBottom: 0 }}>
-                                {todayAttendance?.check_in
-                                    ? `Checked in at ${todayAttendance.check_in}`
-                                    : 'You haven\'t checked in yet'}
-                            </p>
-                        </div>
-                        <div className="flex gap-md">
-                            {!todayAttendance?.check_in && (
-                                <button
-                                    className="btn btn-primary btn-lg"
-                                    onClick={handleCheckIn}
-                                    disabled={checkingIn}
-                                >
-                                    {checkingIn ? 'Checking In...' : '⏰ Check In'}
-                                </button>
-                            )}
-                            {todayAttendance?.check_in && !todayAttendance?.check_out && (
-                                <button
-                                    className="btn btn-secondary btn-lg"
-                                    onClick={handleCheckOut}
-                                    disabled={checkingOut}
-                                >
-                                    {checkingOut ? 'Checking Out...' : '🚪 Check Out'}
-                                </button>
-                            )}
-                            {todayAttendance?.check_out && (
-                                <div className="badge badge-success" style={{ fontSize: '1rem', padding: '0.75rem 1.5rem' }}>
-                                    ✅ Day Complete - {todayAttendance.hours_worked}h worked
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
             </div>
 
             {/* Stats Grid */}

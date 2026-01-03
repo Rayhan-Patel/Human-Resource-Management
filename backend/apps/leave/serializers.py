@@ -102,9 +102,27 @@ class LeaveRequestCreateSerializer(serializers.ModelSerializer):
                 'start_date': 'Cannot apply for leave in the past (except sick leave)'
             })
         
+        # Check if any date in the range falls on a weekend (Saturday or Sunday)
+        from datetime import timedelta
+        
+        current_date = start_date
+        weekend_dates = []
+        
+        while current_date <= end_date:
+            # weekday() returns 5 for Saturday, 6 for Sunday
+            if current_date.weekday() in [5, 6]:
+                day_name = current_date.strftime('%A')
+                weekend_dates.append(f"{day_name} ({current_date.strftime('%B %d, %Y')})")
+            
+            current_date += timedelta(days=1)
+        
+        if weekend_dates:
+            raise serializers.ValidationError({
+                'start_date': f"Cannot apply for leave on weekends: {', '.join(weekend_dates)}"
+            })
+        
         # Check if any date in the range falls on a company holiday
         from apps.companies.models import Holiday
-        from datetime import timedelta
         
         company = user.company
         current_date = start_date

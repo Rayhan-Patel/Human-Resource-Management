@@ -17,21 +17,19 @@ const DashboardLayout = ({ children }) => {
     const [warningData, setWarningData] = useState(null);
 
     useEffect(() => {
-        if (!isAdmin()) {
-            loadTodayAttendance();
-        }
+        loadTodayAttendance();
     }, []);
 
     useEffect(() => {
         let interval;
         if (attendance?.check_in && !attendance?.check_out) {
             // Calculate immediately on mount/update
-            const elapsed = calculateElapsedTime(attendance.check_in);
+            const elapsed = calculateElapsedTime(attendance.check_in, attendance.date);
             setElapsedTime(elapsed);
 
             // Then update every second
             interval = setInterval(() => {
-                const elapsed = calculateElapsedTime(attendance.check_in);
+                const elapsed = calculateElapsedTime(attendance.check_in, attendance.date);
                 setElapsedTime(elapsed);
             }, 1000);
         } else {
@@ -51,19 +49,21 @@ const DashboardLayout = ({ children }) => {
         }
     };
 
-    const calculateElapsedTime = (checkInTime) => {
+    const calculateElapsedTime = (checkInTime, checkInDate) => {
         if (!checkInTime) return '00:00:00';
 
         const now = new Date();
         const [hours, minutes, seconds] = checkInTime.split(':').map(Number);
 
-        // Create check-in time for today
-        const checkIn = new Date();
-        checkIn.setHours(hours, minutes, seconds || 0, 0);
-
-        // If check-in time is in the future (shouldn't happen but handle edge case)
-        if (checkIn > now) {
-            checkIn.setDate(checkIn.getDate() - 1);
+        // Create check-in datetime using the actual date from the attendance record
+        let checkIn;
+        if (checkInDate) {
+            // Parse the date from the attendance record (format: YYYY-MM-DD)
+            checkIn = new Date(checkInDate + 'T' + checkInTime);
+        } else {
+            // Fallback to today if date is not provided
+            checkIn = new Date();
+            checkIn.setHours(hours, minutes, seconds || 0, 0);
         }
 
         const diff = Math.max(0, now - checkIn);
@@ -189,47 +189,45 @@ const DashboardLayout = ({ children }) => {
                     ))}
                 </nav>
 
-                {/* Attendance Section - Only for non-admin users */}
-                {!isAdmin() && (
-                    <div className="attendance-section">
-                        <div className="attendance-header">
-                            <span className="attendance-title">⏰ Attendance</span>
-                        </div>
+                {/* Attendance Section - For all users */}
+                <div className="attendance-section">
+                    <div className="attendance-header">
+                        <span className="attendance-title">⏰ Attendance</span>
+                    </div>
 
-                        {attendance?.check_in && !attendance?.check_out && (
-                            <div className="elapsed-time">
-                                <span className="time-label">Time Elapsed</span>
-                                <span className="time-display">{elapsedTime}</span>
+                    {attendance?.check_in && !attendance?.check_out && (
+                        <div className="elapsed-time">
+                            <span className="time-label">Time Elapsed</span>
+                            <span className="time-display">{elapsedTime}</span>
+                        </div>
+                    )}
+
+                    <div className="attendance-actions">
+                        {!attendance?.check_in ? (
+                            <button
+                                className="btn btn-success btn-sm w-full"
+                                onClick={handleCheckIn}
+                                disabled={loading}
+                            >
+                                {loading ? '⏳ Processing...' : '✓ Check In'}
+                            </button>
+                        ) : !attendance?.check_out ? (
+                            <button
+                                className="btn btn-danger btn-sm w-full"
+                                onClick={() => handleCheckOut(false)}
+                                disabled={loading}
+                            >
+                                {loading ? '⏳ Processing...' : '⏹ Check Out'}
+                            </button>
+                        ) : (
+                            <div className="attendance-complete">
+                                <span className="complete-icon">✅</span>
+                                <span className="complete-text">Completed</span>
+                                <span className="hours-text">{attendance.hours_worked}h</span>
                             </div>
                         )}
-
-                        <div className="attendance-actions">
-                            {!attendance?.check_in ? (
-                                <button
-                                    className="btn btn-success btn-sm w-full"
-                                    onClick={handleCheckIn}
-                                    disabled={loading}
-                                >
-                                    {loading ? '⏳ Processing...' : '✓ Check In'}
-                                </button>
-                            ) : !attendance?.check_out ? (
-                                <button
-                                    className="btn btn-danger btn-sm w-full"
-                                    onClick={() => handleCheckOut(false)}
-                                    disabled={loading}
-                                >
-                                    {loading ? '⏳ Processing...' : '⏹ Check Out'}
-                                </button>
-                            ) : (
-                                <div className="attendance-complete">
-                                    <span className="complete-icon">✅</span>
-                                    <span className="complete-text">Completed</span>
-                                    <span className="hours-text">{attendance.hours_worked}h</span>
-                                </div>
-                            )}
-                        </div>
                     </div>
-                )}
+                </div>
 
                 <div className="sidebar-footer">
                     <div className="user-info">
