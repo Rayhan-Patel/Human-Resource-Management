@@ -37,8 +37,16 @@ export const AuthProvider = ({ children }) => {
         setLoading(false);
     };
 
-    const login = async (email, password) => {
-        const response = await authAPI.login({ email, password });
+    const login = async (email, password, employee_id) => {
+        const loginData = {};
+        if (employee_id) {
+            loginData.employee_id = employee_id;
+        } else if (email) {
+            loginData.email = email;
+        }
+        loginData.password = password;
+
+        const response = await authAPI.login(loginData);
         const { access, refresh, user: userData } = response.data;
 
         localStorage.setItem('access_token', access);

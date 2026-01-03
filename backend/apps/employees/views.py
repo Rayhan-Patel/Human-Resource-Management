@@ -1,6 +1,6 @@
 from rest_framework import generics, status, permissions
 from rest_framework.response import Response
-from rest_framework.parsers import MultiPartParser, FormParser
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from django.shortcuts import get_object_or_404
 from django.db import models
 
@@ -17,15 +17,17 @@ from apps.users.permissions import IsHR, IsOwnerOrHR
 class MyProfileView(generics.RetrieveUpdateAPIView):
     """View for current user to get/update their profile"""
     permission_classes = (permissions.IsAuthenticated,)
-    parser_classes = (MultiPartParser, FormParser)
+    parser_classes = (MultiPartParser, FormParser, JSONParser)
     
     def get_object(self):
-        return self.request.user.profile
+        # Ensure profile exists
+        profile, created = Profile.objects.get_or_create(user=self.request.user)
+        return profile
     
     def get_serializer_class(self):
         if self.request.method in ['PUT', 'PATCH']:
-            # HR can edit all fields, employees can only edit limited fields
-            if self.request.user.is_hr:
+            # Admin and HR can edit all fields, employees can only edit limited fields
+            if self.request.user.is_hr or self.request.user.is_admin:
                 return ProfileAdminSerializer
             return ProfileUpdateSerializer
         return ProfileSerializer
@@ -35,11 +37,11 @@ class ProfileDetailView(generics.RetrieveUpdateAPIView):
     """View for HR to get/update any employee's profile"""
     queryset = Profile.objects.all()
     permission_classes = (permissions.IsAuthenticated, IsOwnerOrHR)
-    parser_classes = (MultiPartParser, FormParser)
+    parser_classes = (MultiPartParser, FormParser, JSONParser)
     
     def get_serializer_class(self):
         if self.request.method in ['PUT', 'PATCH']:
-            if self.request.user.is_hr:
+            if self.request.user.is_hr or self.request.user.is_admin:
                 return ProfileAdminSerializer
             return ProfileUpdateSerializer
         return ProfileSerializer

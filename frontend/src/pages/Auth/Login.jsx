@@ -6,7 +6,7 @@ import './Auth.css';
 
 const Login = () => {
     const [formData, setFormData] = useState({
-        email: '',
+        identifier: '', // Can be email or employee_id
         password: '',
     });
     const [loading, setLoading] = useState(false);
@@ -25,7 +25,7 @@ const Login = () => {
 
     const validate = () => {
         const newErrors = {};
-        if (!formData.email) newErrors.email = 'Email is required';
+        if (!formData.identifier) newErrors.identifier = 'Email or Employee ID is required';
         if (!formData.password) newErrors.password = 'Password is required';
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
@@ -37,7 +37,14 @@ const Login = () => {
 
         setLoading(true);
         try {
-            const user = await login(formData.email, formData.password);
+            // Determine if identifier is email or employee_id
+            const isEmail = formData.identifier.includes('@');
+            const loginData = {
+                [isEmail ? 'email' : 'employee_id']: formData.identifier,
+                password: formData.password,
+            };
+
+            const user = await login(loginData.email || '', loginData.password, loginData.employee_id);
             toast.success('Welcome back!');
 
             // Redirect based on role
@@ -112,17 +119,17 @@ const Login = () => {
                             )}
 
                             <div className="form-group">
-                                <label className="form-label">Email Address</label>
+                                <label className="form-label">Email or Employee ID</label>
                                 <input
-                                    type="email"
-                                    name="email"
-                                    className={`form-input ${errors.email ? 'error' : ''}`}
-                                    placeholder="you@company.com"
-                                    value={formData.email}
+                                    type="text"
+                                    name="identifier"
+                                    className={`form-input ${errors.identifier ? 'error' : ''}`}
+                                    placeholder="you@company.com or EMP001"
+                                    value={formData.identifier}
                                     onChange={handleChange}
                                     disabled={loading}
                                 />
-                                {errors.email && <span className="form-error">{errors.email}</span>}
+                                {errors.identifier && <span className="form-error">{errors.identifier}</span>}
                             </div>
 
                             <div className="form-group">

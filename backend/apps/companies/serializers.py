@@ -28,7 +28,7 @@ class CompanyRegistrationSerializer(serializers.Serializer):
     # Company fields
     company_name = serializers.CharField(max_length=200)
     ceo_name = serializers.CharField(max_length=200, required=False, allow_blank=True)
-    logo = serializers.ImageField(required=False, allow_null=True)
+    logo = serializers.ImageField(required=False, allow_null=True, allow_empty_file=True, use_url=True)
     
     # User fields
     full_name = serializers.CharField(max_length=200)
@@ -41,7 +41,8 @@ class CompanyRegistrationSerializer(serializers.Serializer):
     MAX_LOGO_SIZE = 2 * 1024 * 1024  # 2MB in bytes
     
     def validate_logo(self, value):
-        if value:
+        # Only validate if value is actually a file
+        if value and hasattr(value, 'size'):
             if value.size > self.MAX_LOGO_SIZE:
                 raise serializers.ValidationError(
                     f'Logo file size must be less than 2MB. Current size: {value.size / (1024*1024):.2f}MB'
@@ -52,7 +53,9 @@ class CompanyRegistrationSerializer(serializers.Serializer):
                 raise serializers.ValidationError(
                     'Only JPEG, PNG, GIF, and WebP images are allowed'
                 )
-        return value
+            return value
+        # Return None if no valid file
+        return None
     
     def validate_email(self, value):
         if User.objects.filter(email=value).exists():

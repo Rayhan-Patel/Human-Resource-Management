@@ -1,6 +1,7 @@
 from rest_framework import generics, status, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.utils.text import slugify
 from django.db import transaction
@@ -14,10 +15,16 @@ from apps.users.serializers import UserSerializer
 class CompanyRegistrationView(APIView):
     """Register a new company with first admin user"""
     permission_classes = (permissions.AllowAny,)
+    parser_classes = (MultiPartParser, FormParser, JSONParser)
     
     @transaction.atomic
     def post(self, request):
-        serializer = CompanyRegistrationSerializer(data=request.data)
+        # Remove logo from data if it's empty or not a file
+        data = request.data.copy()
+        if 'logo' in data and (not data['logo'] or data['logo'] == ''):
+            data.pop('logo')
+        
+        serializer = CompanyRegistrationSerializer(data=data)
         serializer.is_valid(raise_exception=True)
         
         data = serializer.validated_data

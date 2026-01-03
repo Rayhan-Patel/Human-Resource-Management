@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 
 // Protected Route - requires authentication
 export const ProtectedRoute = ({ children }) => {
-    const { isAuthenticated, loading } = useAuth();
+    const { isAuthenticated, loading, user } = useAuth();
     const location = useLocation();
 
     if (loading) {
@@ -16,6 +16,11 @@ export const ProtectedRoute = ({ children }) => {
 
     if (!isAuthenticated) {
         return <Navigate to="/login" state={{ from: location }} replace />;
+    }
+
+    // Check if user must change password (except on change-password page)
+    if (user?.must_change_password && location.pathname !== '/change-password') {
+        return <Navigate to="/change-password" replace />;
     }
 
     return children;

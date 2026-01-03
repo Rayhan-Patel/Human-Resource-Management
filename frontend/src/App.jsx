@@ -9,6 +9,7 @@ import DashboardLayout from './components/Layout/DashboardLayout';
 // Auth Pages
 import Login from './pages/Auth/Login';
 import Signup from './pages/Auth/Signup';
+import ChangePassword from './pages/Auth/ChangePassword';
 
 // Employee Pages
 import EmployeeDashboard from './pages/Employee/Dashboard';
@@ -54,6 +55,13 @@ function App() {
                         <PublicRoute>
                             <Signup />
                         </PublicRoute>
+                    } />
+
+                    {/* Change Password Route - Must be authenticated but no DashboardLayout */}
+                    <Route path="/change-password" element={
+                        <ProtectedRoute>
+                            <ChangePassword />
+                        </ProtectedRoute>
                     } />
 
                     {/* Employee Routes */}

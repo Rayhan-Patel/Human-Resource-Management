@@ -82,6 +82,7 @@ class ChangePasswordView(generics.UpdateAPIView):
         
         user = self.get_object()
         user.set_password(serializer.validated_data['new_password'])
+        user.must_change_password = False
         user.save()
         
         return Response({'message': 'Password changed successfully'}, status=status.HTTP_200_OK)
