@@ -95,77 +95,145 @@ const ChangePassword = () => {
     };
 
     return (
-        <div className="auth-container">
-            <div className="auth-card">
-                <div className="auth-header">
-                    <div className="auth-logo">
-                        <span className="logo-icon">🔒</span>
-                        <h1 className="logo-text">Change Password</h1>
-                    </div>
-                    <p className="auth-subtitle">
-                        For security reasons, you must change your temporary password before continuing.
+        <div style={{
+            minHeight: '100vh',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%)',
+            padding: 'var(--spacing-lg)'
+        }}>
+            <div className="content-card" style={{
+                maxWidth: '500px',
+                width: '100%',
+                animation: 'fade-in 0.3s ease-out',
+                boxShadow: 'var(--shadow-xl)'
+            }}>
+                <div className="content-card-header" style={{
+                    background: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%)',
+                    color: 'white',
+                    textAlign: 'center',
+                    padding: 'var(--spacing-xl)'
+                }}>
+                    <div style={{ fontSize: '3rem', marginBottom: 'var(--spacing-sm)' }}>🔒</div>
+                    <h1 style={{ fontSize: '1.75rem', fontWeight: '700', marginBottom: 'var(--spacing-xs)' }}>
+                        Change Password
+                    </h1>
+                    <p style={{ color: 'rgba(255,255,255,0.9)', fontSize: '0.9rem' }}>
+                        For security reasons, you must change your temporary password
                     </p>
                 </div>
 
-                <form onSubmit={handleSubmit} className="auth-form">
-                    <div className="form-group">
-                        <label className="form-label">Current Password</label>
-                        <input
-                            type="password"
-                            name="old_password"
-                            className={`form-control ${errors.old_password ? 'error' : ''}`}
-                            value={formData.old_password}
-                            onChange={handleChange}
-                            placeholder="Enter your current password"
-                        />
-                        {errors.old_password && (
-                            <span className="error-message">{errors.old_password}</span>
-                        )}
+                <div className="content-card-body" style={{ padding: 'var(--spacing-xl)' }}>
+                    <div className="alert alert-warning" style={{ marginBottom: 'var(--spacing-lg)' }}>
+                        <span className="alert-icon">⚠️</span>
+                        <div>
+                            <strong>First-time login detected</strong>
+                            <br />
+                            <small>Please set a new secure password to continue</small>
+                        </div>
                     </div>
 
-                    <div className="form-group">
-                        <label className="form-label">New Password</label>
-                        <input
-                            type="password"
-                            name="new_password"
-                            className={`form-control ${errors.new_password ? 'error' : ''}`}
-                            value={formData.new_password}
-                            onChange={handleChange}
-                            placeholder="Enter new password (min 8 characters)"
-                        />
-                        {errors.new_password && (
-                            <span className="error-message">{errors.new_password}</span>
-                        )}
+                    <form onSubmit={handleSubmit}>
+                        <div className="form-group">
+                            <label className="form-label">
+                                <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                    <span>🔑</span> Current Password
+                                </span>
+                            </label>
+                            <input
+                                type="password"
+                                name="old_password"
+                                className={`form-control ${errors.old_password ? 'error' : ''}`}
+                                value={formData.old_password}
+                                onChange={handleChange}
+                                placeholder="Enter your temporary password"
+                                autoFocus
+                            />
+                            {errors.old_password && (
+                                <span className="form-error">{errors.old_password}</span>
+                            )}
+                        </div>
+
+                        <div className="form-group">
+                            <label className="form-label">
+                                <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                    <span>🔐</span> New Password
+                                </span>
+                            </label>
+                            <input
+                                type="password"
+                                name="new_password"
+                                className={`form-control ${errors.new_password ? 'error' : ''}`}
+                                value={formData.new_password}
+                                onChange={handleChange}
+                                placeholder="Enter new password (min 8 characters)"
+                            />
+                            {errors.new_password && (
+                                <span className="form-error">{errors.new_password}</span>
+                            )}
+                            {!errors.new_password && formData.new_password && (
+                                <span className="form-hint" style={{ color: formData.new_password.length >= 8 ? 'var(--success)' : 'var(--warning)' }}>
+                                    {formData.new_password.length >= 8 ? '✓ Strong password' : '⚠️ Minimum 8 characters required'}
+                                </span>
+                            )}
+                        </div>
+
+                        <div className="form-group">
+                            <label className="form-label">
+                                <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                    <span>✅</span> Confirm New Password
+                                </span>
+                            </label>
+                            <input
+                                type="password"
+                                name="confirm_password"
+                                className={`form-control ${errors.confirm_password ? 'error' : ''}`}
+                                value={formData.confirm_password}
+                                onChange={handleChange}
+                                placeholder="Re-enter new password"
+                            />
+                            {errors.confirm_password && (
+                                <span className="form-error">{errors.confirm_password}</span>
+                            )}
+                            {!errors.confirm_password && formData.confirm_password && formData.new_password === formData.confirm_password && (
+                                <span className="form-hint" style={{ color: 'var(--success)' }}>
+                                    ✓ Passwords match
+                                </span>
+                            )}
+                        </div>
+
+                        <button
+                            type="submit"
+                            className="btn btn-primary btn-lg w-full"
+                            disabled={loading}
+                            style={{ marginTop: 'var(--spacing-lg)' }}
+                        >
+                            {loading ? (
+                                <>
+                                    <span className="spinner" style={{ width: '1rem', height: '1rem', marginRight: '0.5rem' }}></span>
+                                    Changing Password...
+                                </>
+                            ) : (
+                                <>🔒 Change Password & Continue</>
+                            )}
+                        </button>
+                    </form>
+
+                    <div style={{
+                        marginTop: 'var(--spacing-lg)',
+                        padding: 'var(--spacing-md)',
+                        background: 'var(--gray-50)',
+                        borderRadius: 'var(--radius-md)',
+                        textAlign: 'center'
+                    }}>
+                        <p className="text-muted" style={{ fontSize: '0.875rem', marginBottom: '0.25rem' }}>
+                            Logged in as
+                        </p>
+                        <p style={{ fontWeight: '600', color: 'var(--primary)' }}>
+                            {user?.employee_id}
+                        </p>
                     </div>
-
-                    <div className="form-group">
-                        <label className="form-label">Confirm New Password</label>
-                        <input
-                            type="password"
-                            name="confirm_password"
-                            className={`form-control ${errors.confirm_password ? 'error' : ''}`}
-                            value={formData.confirm_password}
-                            onChange={handleChange}
-                            placeholder="Re-enter new password"
-                        />
-                        {errors.confirm_password && (
-                            <span className="error-message">{errors.confirm_password}</span>
-                        )}
-                    </div>
-
-                    <button
-                        type="submit"
-                        className="btn btn-primary btn-lg w-full"
-                        disabled={loading}
-                    >
-                        {loading ? 'Changing Password...' : 'Change Password'}
-                    </button>
-                </form>
-
-                <div className="auth-footer">
-                    <p className="text-muted text-sm">
-                        Employee ID: <strong>{user?.employee_id}</strong>
-                    </p>
                 </div>
             </div>
         </div>

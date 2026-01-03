@@ -80,103 +80,158 @@ const LeavePolicy = () => {
 
     return (
         <div className="policy-page">
-            <div className="page-header mb-8">
-                <h1 className="text-2xl font-bold text-gray-900">Leave Policy Management</h1>
-                <p className="text-gray-600">Configure company leave limits (Effective from next year)</p>
+            <div className="page-header">
+                <h1 className="page-title">Leave Policy Management ⚖️</h1>
+                <p className="page-subtitle">Configure company leave limits for employees</p>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: 'var(--spacing-lg)' }}>
                 {/* Current Year Policy - Read Only */}
                 <div className="content-card">
-                    <div className="content-card-header bg-gray-50 border-b border-gray-100 p-6">
-                        <div className="flex justify-between items-center">
-                            <h3 className="text-lg font-semibold text-gray-900">Current Year Policy ({currentYear})</h3>
-                            <span className="badge badge-success">Active</span>
-                        </div>
-                    </div>
-                    <div className="content-card-body p-6">
+                    <div className="content-card-body">
                         {currentPolicy ? (
-                            <div className="space-y-4">
-                                <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
-                                    <span className="text-gray-700 font-medium">Paid Leave</span>
-                                    <span className="text-gray-900 font-bold">{currentPolicy.paid_leave_days} Days</span>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-md)' }}>
+                                <div className="stat-card" style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: 'white' }}>
+                                    <div className="stat-icon" style={{ background: 'rgba(255,255,255,0.2)' }}>🏖️</div>
+                                    <div className="stat-content">
+                                        <div className="stat-label" style={{ color: 'rgba(255,255,255,0.9)' }}>Paid Leave</div>
+                                        <div className="stat-value">{currentPolicy.paid_leave_days} Days</div>
+                                    </div>
                                 </div>
-                                <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
-                                    <span className="text-gray-700 font-medium">Sick Leave</span>
-                                    <span className="text-gray-900 font-bold">{currentPolicy.sick_leave_days} Days</span>
+                                <div className="stat-card" style={{ background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)', color: 'white' }}>
+                                    <div className="stat-icon" style={{ background: 'rgba(255,255,255,0.2)' }}>🤒</div>
+                                    <div className="stat-content">
+                                        <div className="stat-label" style={{ color: 'rgba(255,255,255,0.9)' }}>Sick Leave</div>
+                                        <div className="stat-value">{currentPolicy.sick_leave_days} Days</div>
+                                    </div>
                                 </div>
-                                <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
-                                    <span className="text-gray-700 font-medium">Unpaid Leave</span>
-                                    <span className="text-gray-900 font-bold">Unlimited</span>
+                                <div className="stat-card" style={{ background: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)', color: 'white' }}>
+                                    <div className="stat-icon" style={{ background: 'rgba(255,255,255,0.2)' }}>📅</div>
+                                    <div className="stat-content">
+                                        <div className="stat-label" style={{ color: 'rgba(255,255,255,0.9)' }}>Unpaid Leave</div>
+                                        <div className="stat-value">Unlimited</div>
+                                    </div>
                                 </div>
                             </div>
                         ) : (
-                            <p className="text-gray-500 italic">No policy defined for current year.</p>
+                            <div className="empty-state" style={{ padding: 'var(--spacing-xl)', textAlign: 'center' }}>
+                                <div style={{ fontSize: '3rem', marginBottom: 'var(--spacing-md)' }}>📋</div>
+                                <p className="text-muted">No policy defined for current year.</p>
+                            </div>
                         )}
-                        <div className="mt-6 p-4 bg-yellow-50 text-yellow-800 rounded-lg text-sm">
-                            <i className="fas fa-info-circle mr-2"></i>
-                            Current year policies cannot be edited directly to ensure data consistency.
+                        <div className="alert alert-info" style={{ marginTop: 'var(--spacing-lg)' }}>
+                            <span className="alert-icon">ℹ️</span>
+                            <span>Current year policies are locked to ensure data consistency.</span>
                         </div>
                     </div>
                 </div>
 
                 {/* Next Year Policy - Editable */}
                 <div className="content-card">
-                    <div className="content-card-header bg-primary/5 border-b border-primary/10 p-6">
-                        <div className="flex justify-between items-center">
-                            <h3 className="text-lg font-semibold text-primary">Next Year Policy ({currentYear + 1})</h3>
-                            <span className="badge badge-warning">Upcoming</span>
+                    <div className="content-card-header" style={{ background: 'linear-gradient(135deg, var(--warning-light) 0%, var(--warning) 100%)' }}>
+                        <div className="flex items-center justify-between">
+                            <h3 className="content-card-title" style={{ color: 'white', margin: 0 }}>
+                                Next Year Policy ({currentYear + 1})
+                            </h3>
                         </div>
                     </div>
-                    <div className="content-card-body p-6">
-                        <form onSubmit={handleSubmit} className="space-y-6">
+                    <div className="content-card-body">
+                        <form onSubmit={handleSubmit}>
                             <div className="form-group">
-                                <label className="label">Paid Leave Days</label>
+                                <label className="form-label">🏖️ Paid Leave Days</label>
                                 <input
                                     type="number"
                                     name="paid_leave_days"
-                                    className="input input-bordered w-full"
+                                    className="form-control"
                                     value={formData.paid_leave_days}
                                     onChange={handleChange}
                                     min="0"
+                                    max="365"
                                     required
                                 />
+                                <span className="form-hint">Annual paid leave allocation per employee</span>
                             </div>
+
                             <div className="form-group">
-                                <label className="label">Sick Leave Days</label>
+                                <label className="form-label">🤒 Sick Leave Days</label>
                                 <input
                                     type="number"
                                     name="sick_leave_days"
-                                    className="input input-bordered w-full"
+                                    className="form-control"
                                     value={formData.sick_leave_days}
                                     onChange={handleChange}
                                     min="0"
+                                    max="365"
                                     required
                                 />
+                                <span className="form-hint">Sick leave allocation with certificate requirement</span>
                             </div>
+
                             <div className="form-group">
-                                <label className="label">Unpaid Leave</label>
-                                <div className="p-3 bg-gray-100 rounded-lg text-gray-600">
-                                    Unlimited (no limit set)
+                                <label className="form-label">📅 Unpaid Leave</label>
+                                <div className="form-control" style={{ background: 'var(--gray-50)', cursor: 'not-allowed' }}>
+                                    Unlimited (No restrictions)
+                                </div>
+                                <span className="form-hint">Employees can request unlimited unpaid leaves</span>
+                            </div>
+
+                            <div className="alert alert-warning">
+                                <span className="alert-icon">⚡</span>
+                                <div>
+                                    <strong>Auto-activation:</strong> Changes will take effect automatically on January 1, {currentYear + 1}
                                 </div>
                             </div>
 
-                            <div className="pt-4">
-                                <button
-                                    type="submit"
-                                    className="btn btn-primary w-full"
-                                    disabled={submitting}
-                                >
-                                    {submitting ? 'Saving...' : 'Save Policy Changes'}
-                                </button>
-                                <p className="text-xs text-gray-500 mt-2 text-center">
-                                    Changes will take effect automatically on Jan 1, {currentYear + 1}
-                                </p>
-                            </div>
+                            <button
+                                type="submit"
+                                className="btn btn-primary btn-lg w-full"
+                                disabled={submitting}
+                                style={{ marginTop: 'var(--spacing-lg)' }}
+                            >
+                                {submitting ? '💾 Saving...' : '💾 Save Policy Changes'}
+                            </button>
                         </form>
                     </div>
                 </div>
             </div>
+
+            {/* Historical Policies */}
+            {policies.length > 2 && (
+                <div className="content-card" style={{ marginTop: 'var(--spacing-lg)' }}>
+                    <div className="content-card-header">
+                        <h3 className="content-card-title">📜 Historical Policies</h3>
+                    </div>
+                    <div className="content-card-body">
+                        <div className="table-responsive">
+                            <table className="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Year</th>
+                                        <th>Paid Leave</th>
+                                        <th>Sick Leave</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {policies
+                                        .filter(p => p.year < currentYear)
+                                        .reverse()
+                                        .map(policy => (
+                                            <tr key={policy.id}>
+                                                <td>{policy.year}</td>
+                                                <td>{policy.paid_leave_days} days</td>
+                                                <td>{policy.sick_leave_days} days</td>
+                                                <td>
+                                                    <span className="badge badge-gray">Archived</span>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

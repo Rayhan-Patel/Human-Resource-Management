@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { attendanceAPI, companyAPI } from '../../services/api';
+import { attendanceAPI, employeeAPI, companyAPI } from '../../services/api';
 import toast from 'react-hot-toast';
 import './DashboardLayout.css';
 
@@ -15,12 +15,23 @@ const DashboardLayout = ({ children }) => {
     const [loading, setLoading] = useState(false);
     const [showEarlyCheckoutWarning, setShowEarlyCheckoutWarning] = useState(false);
     const [warningData, setWarningData] = useState(null);
+    const [userProfile, setUserProfile] = useState(null);
     const [company, setCompany] = useState(null);
 
     useEffect(() => {
         loadTodayAttendance();
+        loadUserProfile();
         loadCompanyInfo();
     }, []);
+
+    const loadUserProfile = async () => {
+        try {
+            const response = await employeeAPI.getMyProfile();
+            setUserProfile(response.data);
+        } catch (error) {
+            console.error('Error loading profile:', error);
+        }
+    };
 
     const loadCompanyInfo = async () => {
         try {
@@ -222,50 +233,111 @@ const DashboardLayout = ({ children }) => {
 
                 {/* Attendance Section - For all users */}
                 <div className="attendance-section">
-                    <div className="attendance-header">
-                        <span className="attendance-title">⏰ Attendance</span>
-                    </div>
+                    {sidebarOpen ? (
+                        <>
+                            <div className="attendance-header">
+                                <span className="attendance-title" style={{ fontSize: '0.875rem' }}>⏰ Attendance</span>
+                            </div>
 
-                    {attendance?.check_in && !attendance?.check_out && (
-                        <div className="elapsed-time">
-                            <span className="time-label">Time Elapsed</span>
-                            <span className="time-display">{elapsedTime}</span>
+                            {attendance?.check_in && !attendance?.check_out && (
+                                <div className="elapsed-time" style={{ padding: '0.5rem', fontSize: '0.75rem' }}>
+                                    <span className="time-label" style={{ fontSize: '0.7rem' }}>Elapsed</span>
+                                    <span className="time-display" style={{ fontSize: '0.875rem', fontWeight: '600' }}>{elapsedTime}</span>
+                                </div>
+                            )}
+
+                            <div className="attendance-actions">
+                                {!attendance?.check_in ? (
+                                    <button
+                                        className="btn btn-success btn-sm w-full"
+                                        onClick={handleCheckIn}
+                                        disabled={loading}
+                                        style={{ fontSize: '0.75rem', padding: '0.5rem' }}
+                                    >
+                                        {loading ? '⏳' : '✓ Check In'}
+                                    </button>
+                                ) : !attendance?.check_out ? (
+                                    <button
+                                        className="btn btn-danger btn-sm w-full"
+                                        onClick={() => handleCheckOut(false)}
+                                        disabled={loading}
+                                        style={{ fontSize: '0.75rem', padding: '0.5rem' }}
+                                    >
+                                        {loading ? '⏳' : '⏹ Check Out'}
+                                    </button>
+                                ) : (
+                                    <div className="attendance-complete" style={{ padding: '0.5rem' }}>
+                                        <span className="complete-icon" style={{ fontSize: '1rem' }}>✅</span>
+                                        <span className="complete-text" style={{ fontSize: '0.7rem' }}>Done</span>
+                                        <span className="hours-text" style={{ fontSize: '0.75rem' }}>{attendance.hours_worked}h</span>
+                                    </div>
+                                )}
+                            </div>
+                        </>
+                    ) : (
+                        <div className="attendance-indicator" style={{
+                            display: 'flex',
+                            justifyContent: 'center',
+                            padding: '0.75rem',
+                            cursor: 'pointer'
+                        }} onClick={() => setSidebarOpen(true)} title={attendance?.check_in ? (attendance?.check_out ? 'Completed' : 'Checked In') : 'Not Checked In'}>
+                            {!attendance?.check_in ? (
+                                <div style={{
+                                    width: '30px',
+                                    height: '30px',
+                                    borderRadius: '50%',
+                                    background: '#ef4444',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    fontSize: '1rem',
+                                    animation: 'pulse 2s ease-in-out infinite'
+                                }}>⏰</div>
+                            ) : !attendance?.check_out ? (
+                                <div style={{
+                                    width: '30px',
+                                    height: '30px',
+                                    borderRadius: '50%',
+                                    background: '#22c55e',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    fontSize: '1rem',
+                                    animation: 'pulse 2s ease-in-out infinite'
+                                }}>✓</div>
+                            ) : (
+                                <div style={{
+                                    width: '30px',
+                                    height: '30px',
+                                    borderRadius: '50%',
+                                    background: '#3b82f6',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    fontSize: '1rem'
+                                }}>✅</div>
+                            )}
                         </div>
                     )}
-
-                    <div className="attendance-actions">
-                        {!attendance?.check_in ? (
-                            <button
-                                className="btn btn-success btn-sm w-full"
-                                onClick={handleCheckIn}
-                                disabled={loading}
-                            >
-                                {loading ? '⏳ Processing...' : '✓ Check In'}
-                            </button>
-                        ) : !attendance?.check_out ? (
-                            <button
-                                className="btn btn-danger btn-sm w-full"
-                                onClick={() => handleCheckOut(false)}
-                                disabled={loading}
-                            >
-                                {loading ? '⏳ Processing...' : '⏹ Check Out'}
-                            </button>
-                        ) : (
-                            <div className="attendance-complete">
-                                <span className="complete-icon">✅</span>
-                                <span className="complete-text">Completed</span>
-                                <span className="hours-text">{attendance.hours_worked}h</span>
-                            </div>
-                        )}
-                    </div>
                 </div>
 
                 <div className="sidebar-footer">
                     <div className="user-info">
                         <div className="avatar avatar-md">{getInitials()}</div>
                         <div className="user-details">
-                            <span className="user-id">{user?.employee_id}</span>
-                            <span className="user-role badge badge-primary">
+                            {userProfile && (
+                                <span className="user-name" style={{
+                                    fontSize: '0.875rem',
+                                    fontWeight: '600',
+                                    color: 'var(--gray-900)',
+                                    display: 'block',
+                                    marginBottom: '0.125rem'
+                                }}>
+                                    {userProfile.first_name} {userProfile.last_name}
+                                </span>
+                            )}
+                            <span className="user-id" style={{ fontSize: '0.75rem' }}>{user?.employee_id}</span>
+                            <span className="user-role badge badge-primary" style={{ fontSize: '0.7rem', padding: '0.25rem 0.5rem' }}>
                                 {isAdmin() ? 'Admin' : isHR() ? 'HR Officer' : 'Employee'}
                             </span>
                         </div>
