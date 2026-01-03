@@ -250,7 +250,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## 👨‍💻 Authors
 
 - [@NilaySanganiProjects](https://github.com/NilaySanganiProjects)
-- [@Maman-2805](https://github.com/Maman-2805)
+- [@Manan-2805](https://github.com/Manan-2805)
 - [@Rayhan-Patel](https://github.com/Rayhan-Patel)
 
 ---
