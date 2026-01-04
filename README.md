@@ -211,12 +211,6 @@ If you see `operational error` or cannot connect to the database:
 
 ---
 
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
 ## 👨‍💻 Authors
 
 - [@NilaySanganiProjects](https://github.com/NilaySanganiProjects)
