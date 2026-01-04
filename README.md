@@ -211,17 +211,6 @@ If you see `operational error` or cannot connect to the database:
 
 ---
 
-## 🗺️ Roadmap
-
-- [ ] Email notifications for leave approvals
-- [ ] Export reports to PDF/Excel
-- [ ] Employee performance reviews
-- [ ] Training and certifications tracking
-- [ ] Mobile responsive improvements
-- [ ] Docker containerization
-- [ ] CI/CD pipeline setup
-
-
 ## 📄 License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
@@ -237,5 +226,5 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ---
 
 <p align="center">
-  Made with ❤️ by <a href="https://github.com/NilaySanganiProjects">@NilaySanganiProjects</a>, <a href="https://github.com/Maman-2805">@Maman-2805</a> & <a href="https://github.com/Rayhan-Patel">@Rayhan-Patel</a>
+  Made with by <a href="https://github.com/NilaySanganiProjects">@NilaySanganiProjects</a>, <a href="https://github.com/Maman-2805">@Maman-2805</a> & <a href="https://github.com/Rayhan-Patel">@Rayhan-Patel</a>
 </p>
