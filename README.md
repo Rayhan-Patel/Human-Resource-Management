@@ -1,5 +1,5 @@
 <p align="center">
-  <h1 align="center">🌊 Dayflow HRMS</h1>
+  <h1 align="center">Dayflow HRMS</h1>
   <p align="center">
     A modern, full-stack Human Resource Management System built with Django REST Framework and React.js
   </p>
