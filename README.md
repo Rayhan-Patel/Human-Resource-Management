@@ -220,5 +220,5 @@ If you see `operational error` or cannot connect to the database:
 ---
 
 <p align="center">
-  Made with by <a href="https://github.com/NilaySanganiProjects">@NilaySanganiProjects</a>, <a href="https://github.com/Maman-2805">@Maman-2805</a> & <a href="https://github.com/Rayhan-Patel">@Rayhan-Patel</a>
+  Made with by <a href="https://github.com/NilaySanganiProjects">@NilaySanganiProjects</a>, <a href="https://github.com/Manan-2805">@Manan-2805</a> & <a href="https://github.com/Rayhan-Patel">@Rayhan-Patel</a>
 </p>
